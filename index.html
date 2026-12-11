@@ -259,13 +259,21 @@ h1 { margin: 0; font: 700 26px/1.15 var(--font-display); text-wrap: balance; }
 html[data-lite] .label, html[data-lite] .rail, html[data-lite] .dossier, html[data-lite] .plate, html[data-lite] .tbtn { backdrop-filter: none; }
 /* the full-screen exhibit layer must not swallow drags meant for the 3D view (.museum > * would make it clickable) */
 #museum { pointer-events: none; }
-.buildbar { position: absolute; top: 14px; left: max(16px, env(safe-area-inset-left, 0px)); z-index: 12; display: none; align-items: center; gap: 10px; padding: 0 12px 0 0; border: 1px solid var(--rule); border-radius: 2px; background: var(--surface); backdrop-filter: blur(6px); max-width: calc(100% - 200px); }
+.buildbar { position: absolute; top: 14px; left: max(16px, env(safe-area-inset-left, 0px)); z-index: 12; display: none; align-items: center; gap: 10px; padding: 0 12px 0 0; border: 1px solid var(--rule); border-radius: 2px; background: var(--surface); backdrop-filter: blur(6px); max-width: calc(100% - 310px); }
 .app.museum.free .buildbar { display: flex; }
 .buildbar .tbtn { border: 0; border-right: 1px solid var(--rule); border-radius: 2px 0 0 2px; backdrop-filter: none; }
 .buildbar .tbtn[aria-pressed="true"] { background: var(--iron); color: var(--bg); }
 .bscrub { width: min(260px, 26vw); min-width: 70px; margin: 0; accent-color: var(--iron); }
 .bdate { font: 500 12px/1 var(--font-mono); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .stage canvas.building { cursor: ns-resize; }
+/* decorative motion: only when html[data-motion="full"] (off for reduced-motion systems, lite mode and the Motion button) */
+html[data-motion="full"] .label:not([hidden]), html[data-motion="full"] .buildbar { animation: rise .55s cubic-bezier(.2, .7, .2, 1) both; }
+html[data-motion="full"] .swap { animation: swap .45s ease both; }
+html[data-motion="full"] .btn, html[data-motion="full"] .tbtn { transition: transform .12s ease, filter .12s ease, border-color .15s, background .15s, color .15s; }
+html[data-motion="full"] .btn:active, html[data-motion="full"] .tbtn:active { transform: translateY(1px) scale(.98); }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes swap { from { opacity: 0; transform: translateY(6px); } }
+.tbtn:disabled { opacity: .5; cursor: default; }
 /* level chips in the exhibit's free view: buttons that fly the camera to a level */
 .app.museum.free .tags { display: block; }
 .app.museum.free .tag { pointer-events: auto; cursor: pointer; opacity: .92; }
@@ -276,12 +284,13 @@ html[data-lite] .label, html[data-lite] .rail, html[data-lite] .dossier, html[da
   .app.research.compare .plate { top: 62px; }
 }
 @media (max-width: 760px) {
+  #motion-btn span { display: none; }
   .buildbar { top: 56px; right: max(16px, env(safe-area-inset-right, 0px)); max-width: none; }
   .bscrub { flex: 1; width: auto; }
   .bdate { display: none; }
   .intro h2 { font-size: 24px; }
   #explore { height: 42px; padding: 0 16px; }
-  .app.research .masthead { padding-right: max(160px, env(safe-area-inset-right, 0px)); }
+  .app.research .masthead { padding-right: max(150px, env(safe-area-inset-right, 0px)); }
   /* the sticky buttons would cover a line placed after them */
   .intro .note-line { order: 2; }
   .intro .actions { order: 3; }
@@ -301,6 +310,9 @@ html[data-lite] .label, html[data-lite] .rail, html[data-lite] .dossier, html[da
   </div>
   <div class="toolbar" id="toolbar">
     <button class="tbtn" id="lang-btn" type="button" lang="uz" data-t-aria="langAria"><span id="lang-label">O‘zbekcha</span></button>
+    <button class="tbtn" id="motion-btn" type="button" aria-pressed="true" data-t-aria="motionAria" data-t-title="motionTitle">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8c1.5-3 3-3 4.5 0s3 3 4.5 0 3-3 4.5 0"/></svg><span data-t="motion">Motion</span>
+    </button>
     <button class="tbtn" id="theme-btn" type="button" aria-pressed="false" data-t-aria="themeToDark">
       <svg class="i-moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.6A5.8 5.8 0 0 1 6.4 2.5a5.8 5.8 0 1 0 7.1 7.1z"/></svg>
       <svg class="i-sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1"/></svg>
@@ -498,6 +510,7 @@ const UI = {
     drawing: 'Drawing', photograph: 'Photograph',
     level1: '1st level', level2: '2nd level', level3: '3rd level', summit: 'Summit',
     flyTo: 'Fly the camera to the {level}',
+    motion: 'Motion', motionAria: 'Decorative motion', motionTitle: 'Parallax, camera sway, sparks and transitions: on or off', motionSystem: 'Reduced motion is on in your system settings',
     build: 'Build', buildAria: 'Build mode: drag the model up or down to change the date', buildTitle: 'Drag the model up or down to build or unbuild it', buildDateAria: 'Date shown on the model',
   },
   uz: {
@@ -541,6 +554,7 @@ const UI = {
     drawing: 'Chizma', photograph: 'Surat',
     level1: '1-qavat', level2: '2-qavat', level3: '3-qavat', summit: 'Cho‘qqi',
     flyTo: 'Kamerani {level} ga uchirish',
+    motion: 'Harakat', motionAria: 'Bezak harakat', motionTitle: 'Parallaks, kamera tebranishi, uchqunlar va o‘tishlar: yoqish yoki o‘chirish', motionSystem: 'Tizim sozlamasida harakat kamaytirilgan',
     build: 'Qurish', buildAria: 'Qurish rejimi: sanani o‘zgartirish uchun modelni tepaga yoki pastga sudrang', buildTitle: 'Modelni tepaga yoki pastga sudrab quring yoki yeching', buildDateAria: 'Modeldagi sana',
   },
 };
@@ -548,6 +562,7 @@ const MONTHS = {
   en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
   uz: ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
 };
+let motionFull = true; // decorative motion: parallax, sway, bigger sparks, transitions (see applyMotion)
 const langParam = new URLSearchParams(location.search).get('lang');
 let lang = [langParam, store.get('eiffel-lang'), (navigator.language || '').slice(0, 2)].find(l => l === 'en' || l === 'uz') || 'en';
 const tr = (k, v = {}) => (UI[lang][k] ?? UI.en[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => v[n]);
@@ -1073,7 +1088,7 @@ function respawn(i, H, pts) {
   sparkPos[i * 3] = p[0] + (Math.random() - 0.5) * 2.4;
   sparkPos[i * 3 + 1] = H - Math.random() * 2.5;
   sparkPos[i * 3 + 2] = p[1] + (Math.random() - 0.5) * 2.4;
-  sparkLife[i] = 0.25 + Math.random() * 0.9;
+  sparkLife[i] = (0.25 + Math.random() * 0.9) * (motionFull ? 1.6 : 1);
 }
 
 /* ---------- the 1889 surroundings: approximate massing, merged into a few draw calls ----------
@@ -1592,6 +1607,7 @@ function renderCaption(c, i) {
   $('c-credit').textContent = credit(ph);
   $('c-src').replaceChildren(...srcLinks(c.src));
   museumEls.caption.scrollTop = 0;
+  if (motionFull) for (const id of ['c-title', 'c-when', 'c-text']) { const el = $(id); el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); }
   // screen readers hear the chapter heading only, not every label change on the buttons
   $('c-live').textContent = `${i + 1} / ${CHAPTERS.length}. ${c.title}, ${c.when}.`;
 }
@@ -1614,7 +1630,7 @@ function setMuseumControls(free) {
   controls.maxDistance = mode === 'research' ? 1200 : 950;
   controls.minPolarAngle = mode === 'research' ? 0 : Math.PI * 0.2;
   controls.maxPolarAngle = Math.PI * 0.495;
-  controls.autoRotate = mode === 'museum' && free && !reduceMotion && !tour.active;
+  controls.autoRotate = mode === 'museum' && free && motionFull && !tour.active;
 }
 function startTour() {
   if (mode !== 'museum') setMode('museum');
@@ -1825,7 +1841,7 @@ function applyTime(dt, time) {
     for (let i = 0; i < SPARKS; i++) {
       sparkLife[i] -= dt;
       if (jump || sparkLife[i] <= 0) respawn(i, H, pts);
-      else if (!reduceMotion) sparkPos[i * 3 + 1] -= dt * 7;
+      else if (!reduceMotion) sparkPos[i * 3 + 1] -= dt * (motionFull ? 11 : 7);
     }
     sparkGeo.attributes.position.needsUpdate = true;
   }
@@ -1901,7 +1917,9 @@ function frame(now) {
   clampPan();
   syncBuild();
   updateView();
+  const shifted = parallaxOn(now / 1000, dt);
   renderer.render(scene, camera);
+  if (shifted) camera.position.sub(par.off);
   placeTags();
   placeOverlay();
   if (firstFrame) {
@@ -1915,7 +1933,7 @@ function frame(now) {
 window.__eiffel = {
   startTour,
   state: () => ({ mode, chapter: tour.active ? CHAPTERS[tour.ch].id : null, finished: tour.done, phase: tour.phase, paused: tour.paused,
-    lang, lite, build: buildMode, cam: rig.cam, target: controls.target.toArray().map(Math.round), date: new Date(t).toISOString().slice(0, 10), height: t >= DONE ? POLE : heightAt(t), camMoving: !!camAnim }),
+    lang, lite, motion: motionFull, build: buildMode, cam: rig.cam, target: controls.target.toArray().map(Math.round), date: new Date(t).toISOString().slice(0, 10), height: t >= DONE ? POLE : heightAt(t), camMoving: !!camAnim }),
   // a world point → page pixels through the live camera (view offsets included)
   project: (x, y, z) => { v3.set(x, y, z).project(camera); const r = canvas.getBoundingClientRect(); return { x: r.left + (v3.x + 1) / 2 * r.width, y: r.top + (1 - v3.y) / 2 * r.height }; },
   info: () => ({ ...renderer.info.render, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, pixelRatio: renderer.getPixelRatio() }),
@@ -2074,6 +2092,7 @@ function applyLang(next) {
   if (tour.active && tour.ch >= 0) renderCaption(CHAPTERS[tour.ch], tour.ch);
   shown = -1; shownPhoto = -1; lastDay = -1; lastBuildDay = -1;
   syncThemeBtn();
+  applyMotion();
   $('share-note').textContent = '';
 }
 
@@ -2142,6 +2161,41 @@ function flyToLevel(lv) {
 }
 controls.addEventListener('start', () => { if (freeView()) controls.autoRotate = false; });
 
+/* ---------- motion: on/off, parallax and idle sway ----------
+   Parallax and sway shift the camera sideways just before a frame is drawn and shift it back right after, so the
+   orbit controls never see the offset. Both are off in the tour (the prints must stay registered), in Build mode and
+   while the user drags. */
+const motionBtn = $('motion-btn');
+function applyMotion() {
+  const wants = store.get('eiffel-motion') !== 'reduced';
+  motionFull = !reduceMotion && !lite && wants;
+  document.documentElement.dataset.motion = motionFull ? 'full' : 'reduced';
+  M.spark.size = motionFull ? 3.0 : 2.0;
+  motionBtn.setAttribute('aria-pressed', String(wants && !reduceMotion));
+  motionBtn.disabled = reduceMotion;
+  if (reduceMotion) motionBtn.title = tr('motionSystem');
+  else motionBtn.setAttribute('title', tr('motionTitle'));
+  if (!motionFull && intro.on) { intro.on = false; t = END; }
+  if (freeView() && !buildMode) controls.autoRotate = motionFull;
+}
+motionBtn.addEventListener('click', () => { store.set('eiffel-motion', motionBtn.getAttribute('aria-pressed') === 'true' ? 'reduced' : 'full'); applyMotion(); });
+const par = { x: 0, y: 0, tx: 0, ty: 0, drag: false, off: new THREE.Vector3(), ax: new THREE.Vector3(), ay: new THREE.Vector3(), az: new THREE.Vector3() };
+addEventListener('pointermove', e => { par.tx = (e.clientX / innerWidth - 0.5) * 2; par.ty = (e.clientY / innerHeight - 0.5) * 2; });
+controls.addEventListener('start', () => { par.drag = true; });
+controls.addEventListener('end', () => { par.drag = false; });
+function parallaxOn(time, dt) {
+  par.off.set(0, 0, 0);
+  if (!motionFull || !freeView() || buildMode || camAnim || par.drag) return false;
+  par.x += (par.tx - par.x) * Math.min(1, dt * 3); par.y += (par.ty - par.y) * Math.min(1, dt * 3);
+  const dist = camera.position.distanceTo(controls.target);
+  camera.updateMatrixWorld();
+  camera.matrixWorld.extractBasis(par.ax, par.ay, par.az);
+  const px = par.x * 0.9 + Math.sin(time * 0.35) * 0.5, py = par.y * 0.5 + Math.sin(time * 0.27 + 1) * 0.35;
+  par.off.addScaledVector(par.ax, px * dist * 0.012).addScaledVector(par.ay, -py * dist * 0.012);
+  camera.position.add(par.off);
+  return true;
+}
+
 /* ---------- build the tower by hand (exhibit free view) ----------
    A slim slider sets the date; the Build button makes vertical drags on the model change the date instead of the camera. */
 const buildBtn = $('build-btn'), buildScrub = $('build-scrub'), buildDate = $('build-date');
@@ -2183,7 +2237,7 @@ function syncBuild() {
 const LAPSE = [[0, START], [0.1, METAL_START], [0.24, D('1887-12-12')], [0.4, D('1888-03-20')], [0.66, D('1888-12-26')], [0.86, DONE], [1, END]];
 const intro = { on: false, t0: 0, dur: 9000 };
 function startIntroLapse() {
-  if (reduceMotion) { intro.on = false; t = END; return; }
+  if (!motionFull) { intro.on = false; t = END; return; }
   intro.on = true; intro.t0 = performance.now(); t = START;
 }
 function stepIntro(now) {
@@ -2204,11 +2258,13 @@ function enterLite() {
   if (lite) return;
   lite = true;
   document.documentElement.dataset.lite = '1';
+  applyMotion();
   sun.castShadow = false;
   renderer.shadowMap.enabled = false;
   scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); });
 }
 
+applyMotion();
 applyLang(lang);
 layout();
 const hash = location.hash.slice(1);
