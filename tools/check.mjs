@@ -137,6 +137,25 @@ if (process.argv.includes('--self-test')) {
   expect(page.errors.length === 0, `behaviour: no page errors (${page.errors.join(' | ')})`);
   await page.context().close();
 
+  // free camera: level chips fly the camera, panning stays inside the exhibit (desktop, reduced motion keeps it quick)
+  {
+    const p = await open(SIZES[0], '', 'reduce');
+    await settle(p, 1200);
+    const chips = p.locator('.app.museum.free .tag:visible');
+    expect(await chips.count() === 4, `free view shows four level chips (${await chips.count()})`);
+    await p.locator('.tag').nth(1).click();
+    const arrived = await p.waitForFunction(() => window.__eiffel.state().cam === 'l2' && !window.__eiffel.state().camMoving, null, { timeout: 8000 }).then(() => true, () => false);
+    expect(arrived, 'clicking the 2nd-level chip flies the camera to that level');
+    const near = await p.evaluate(() => window.__eiffel.state().target[1]);
+    expect(Math.abs(near - 115) < 8, `the camera looks at the 2nd level (target y = ${near})`);
+    // drag with the right button far to the side: the orbit centre must stay within the limits
+    await p.mouse.move(700, 400); await p.mouse.down({ button: 'right' }); await p.mouse.move(100, 700, { steps: 12 }); await p.mouse.up({ button: 'right' });
+    await p.waitForTimeout(300);
+    const tg = await p.evaluate(() => window.__eiffel.state().target);
+    expect(tg.every((v, i) => v >= [-140, 0, -140][i] - 2 && v <= [140, 330, 140][i] + 2), `panning is clamped to the exhibit (target ${tg})`);
+    expect(p.errors.length === 0, `free camera: no page errors (${p.errors.join(' | ')})`);
+    await p.context().close();
+  }
   // opening time-lapse, language, theme, chapter dots, back, share (desktop, normal motion)
   {
     const p = await open(SIZES[0], '', 'no-preference');
