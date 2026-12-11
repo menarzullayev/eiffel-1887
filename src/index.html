@@ -1,4 +1,6 @@
-<title>Eyfel minorasi qurilishi</title>
+<title>How the Eiffel Tower was built, 1887–1889</title>
+<meta name="claude:search" content="An interactive 3D exhibit of how the Eiffel Tower was built, from the first foundation digs on 26 January 1887 to the lifts in May 1889. A time-lapse opens the page; a guided tour of 10 chapters lays the archive photograph of each day over the model, from the photographer's own viewpoint. Sepia and paper palette in the style of 19th-century albumen prints, light and dark themes, English and Uzbek. Also called a museum exhibit or a construction timeline.">
+<meta name="description" content="Watch the Eiffel Tower rise from the foundations to the flag, with the archive photograph of each day laid over a 3D model.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@500;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -216,127 +218,187 @@ h1 { margin: 0; font: 700 26px/1.15 var(--font-display); text-wrap: balance; }
   .label p { font-size: 13px; }
   .btn { height: 36px; padding: 0 12px; }
 }
+
+/* ---------- toolbar, hook, chapter dots, loading poster, lite mode ---------- */
+.toolbar { position: absolute; top: 14px; right: max(16px, env(safe-area-inset-right, 0px)); z-index: 12; display: flex; gap: 8px; }
+.tbtn { height: 34px; min-width: 34px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--rule); border-radius: 2px; background: var(--surface); color: var(--ink); font: 500 12px/1 var(--font-mono); letter-spacing: .04em; cursor: pointer; backdrop-filter: blur(6px); }
+.tbtn:hover { border-color: var(--iron); color: var(--iron); }
+.tbtn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.tbtn .i-sun { display: none; }
+.tbtn[aria-pressed="true"] .i-moon { display: none; }
+.tbtn[aria-pressed="true"] .i-sun { display: block; }
+.note-line { margin: 0; font: 400 11.5px/1.5 var(--font-mono); color: var(--muted); }
+.label .note-line { font-size: 11.5px; }
+#explore { height: 46px; padding: 0 20px; font-size: 15px; }
+.dots { list-style: none; margin: -4px 0 -2px -4px; padding: 0; display: flex; flex-wrap: wrap; }
+.dot { position: relative; width: 22px; height: 22px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.dot::before { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; border: 1.5px solid var(--iron); background: transparent; transition: transform .2s ease, background .2s ease; }
+.dot.done::before { background: color-mix(in srgb, var(--iron) 45%, transparent); }
+.dot[aria-current="step"]::before { background: var(--iron); transform: scale(1.4); }
+.boot { position: absolute; inset: 0; z-index: 30; display: grid; place-content: center; justify-items: center; gap: 16px; background: var(--bg); transition: opacity .45s ease; }
+.boot.gone { opacity: 0; pointer-events: none; }
+.boot img { display: block; width: auto; height: auto; max-height: 52vh; max-width: 64vw; opacity: .88; box-shadow: 0 12px 40px rgba(30, 20, 10, .22); }
+.boot p { margin: 0; font: 500 12px/1.4 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.boot i { position: relative; display: block; width: 160px; height: 2px; overflow: hidden; background: var(--rule); }
+.boot i::after { content: ""; position: absolute; inset: 0; width: 40%; background: var(--iron); animation: bootbar 1.1s ease-in-out infinite; }
+@keyframes bootbar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { .boot i::after { animation: none; width: 100%; opacity: .5; } .boot { transition: none; } .dot::before { transition: none; } }
+html[data-lite] .label, html[data-lite] .rail, html[data-lite] .dossier, html[data-lite] .plate, html[data-lite] .tbtn { backdrop-filter: none; }
+@media (min-width: 761px) {
+  .intro h2 { font-size: 32px; }
+  .app.research .dossier { top: 62px; max-height: calc(100% - 178px); }
+  .app.research.compare .plate { top: 62px; }
+}
+@media (max-width: 760px) {
+  .intro h2 { font-size: 24px; }
+  #explore { height: 42px; padding: 0 16px; }
+  .app.research .masthead { padding-right: max(160px, env(safe-area-inset-right, 0px)); }
+  /* the sticky buttons would cover a line placed after them */
+  .intro .note-line { order: 2; }
+  .intro .actions { order: 3; }
+}
+@media (max-width: 760px) and (max-height: 640px) {
+  .intro h2 { font-size: 21px; }
+  .intro .note-line { display: none; }
+}
 </style>
 
 <main class="app museum" id="app">
-  <section class="stage" id="stage" aria-label="Eyfel minorasining 3D modeli">
+  <div class="boot" id="boot" role="status">
+    <img src="photos/1889-03-31.jpg" alt="" width="330" height="720">
+    <p data-t="loading">Loading the 3D model</p>
+    <i aria-hidden="true"></i>
+  </div>
+  <div class="toolbar" id="toolbar">
+    <button class="tbtn" id="lang-btn" type="button" lang="uz" data-t-aria="langAria"><span id="lang-label">O‘zbekcha</span></button>
+    <button class="tbtn" id="theme-btn" type="button" aria-pressed="false" data-t-aria="themeToDark">
+      <svg class="i-moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.6A5.8 5.8 0 0 1 6.4 2.5a5.8 5.8 0 1 0 7.1 7.1z"/></svg>
+      <svg class="i-sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1"/></svg>
+    </button>
+  </div>
+  <section class="stage" id="stage" data-t-aria="stageAria">
     <canvas id="scene"></canvas>
     <div class="ovwrap" id="ovwrap" aria-hidden="true" hidden><div class="ovcrop" id="ovcrop"><img class="overlay" id="overlay" alt=""></div></div>
     <div class="tags" id="tags" aria-hidden="true"></div>
     <header class="masthead">
-      <p class="eyebrow">Champ de Mars · Parij · 1887–1889</p>
-      <h1>Eyfel minorasi qurilishi</h1>
-      <p class="readout"><time id="date" datetime="1888-08-14">14 avgust 1888</time></p>
-      <p class="meter"><b id="hgt">115</b><span>m</span><span id="flagnote"></span><span aria-hidden="true">·</span><span id="workday">ish kuni 567</span></p>
-      <p class="hint">Sichqoncha bilan aylantiring, g‘ildirak bilan yaqinlashtiring. Bo‘sh joy: ijro/pauza, ← →: bosqichlar, F: surat nuqtasi.</p>
+      <p class="eyebrow" data-t="eyebrow">Champ de Mars · Paris · 1887–1889</p>
+      <h1 data-t="h1">How the Eiffel Tower was built</h1>
+      <p class="readout"><time id="date" datetime="1888-08-14">14 August 1888</time></p>
+      <p class="meter"><b id="hgt">115</b><span>m</span><span id="flagnote"></span><span aria-hidden="true">·</span><span id="workday">work day 567</span></p>
+      <p class="hint" data-t="hint">Drag to orbit, scroll to zoom. Space: play/pause, ← →: milestones, F: photographer’s viewpoint.</p>
     </header>
   </section>
 
-  <section class="museum" id="museum" aria-label="Ko‘rgazma">
+  <section class="museum" id="museum" data-t-aria="museumAria">
     <article class="label intro" id="intro">
-      <p class="kicker"><span>Champ de Mars · Parij</span><span>1884–1889</span></p>
-      <h2>Eyfel minorasi qurilishi</h2>
-      <p>300 metrli temir minora 2 yil 2 oy 5 kunda qurildi. Ko‘rgazma minorani poydevordan bayroqqacha qurilish tartibida ko‘rsatadi. Har bosqichda o‘sha kuni olingan arxiv surati model ustiga aynan o‘sha nuqtadan qo‘yiladi.</p>
+      <p class="kicker"><span data-t="introKickL">Champ de Mars · Paris</span><span>1884–1889</span></p>
+      <h2 data-t-html="introH">2 years, 2 months, 5 days.<br>300 metres of iron.</h2>
+      <p data-t="introP">Watch the Eiffel Tower rise from the foundations to the flag. At every stage the archive photograph taken that very day is laid over the 3D model, from the spot where the photographer stood.</p>
       <div class="actions">
-        <button class="btn" id="explore" type="button"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z"/></svg>Ko‘rgazmani boshlash</button>
-        <button class="btn ghost" id="to-research" type="button">Tadqiqot rejimi</button>
+        <button class="btn" id="explore" type="button"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z"/></svg><span data-t="watch">Watch it rise</span></button>
+        <button class="btn ghost" id="to-research" type="button" data-t="evidence">Explore the evidence</button>
       </div>
+      <p class="note-line" data-t="introNote">10 chapters · about 2 minutes · no sound</p>
     </article>
     <p class="sr-only" id="c-live" aria-live="polite"></p>
     <article class="label" id="caption" hidden>
-      <p class="kicker"><span id="c-step">1 / 10</span><span id="c-kind">Arxiv surati</span></p>
+      <p class="kicker"><span id="c-step">1 / 10</span><span id="c-kind">Archive photograph</span></p>
+      <ol class="dots" id="c-dots" data-t-aria="chaptersAria"></ol>
       <h2 id="c-title"></h2>
       <p class="when" id="c-when"></p>
       <p id="c-text"></p>
       <p class="credit" id="c-credit"></p>
       <div class="src" id="c-src"></div>
       <div class="actions">
-        <button class="btn ghost" id="c-pause" type="button" aria-pressed="false">Pauza</button>
-        <button class="btn ghost" id="c-next" type="button">Keyingisi</button>
-        <button class="btn ghost" id="c-exit" type="button">Erkin ko‘rish</button>
+        <button class="btn ghost" id="c-prev" type="button" data-t="prev">Back</button>
+        <button class="btn ghost" id="c-pause" type="button" aria-pressed="false" data-t="pause">Pause</button>
+        <button class="btn ghost" id="c-next" type="button" data-t="next">Next</button>
+        <button class="btn ghost" id="c-exit" type="button" data-t="skip">Skip</button>
       </div>
     </article>
     <article class="label" id="ending" hidden>
-      <p class="kicker"><span>Ko‘rgazma tugadi</span><span>15 may 1889</span></p>
-      <h2>Minora to‘liq</h2>
-      <p>Modelni sichqoncha yoki barmoq bilan aylantirib ko‘ring. Qurilish sanalari, manbalar farqi va barcha 20 ta suratni solishtirish tadqiqot rejimida.</p>
+      <p class="kicker"><span data-t="endKick">Tour finished</span><span id="end-date">15 May 1889</span></p>
+      <h2 data-t="endH">The tower is complete</h2>
+      <p data-t="endP">Drag or swipe to turn the model. The construction dates, where the sources disagree, and all 20 photographs are in the research view.</p>
       <div class="actions">
-        <button class="btn" id="replay" type="button"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z"/></svg>Qayta ko‘rish</button>
-        <button class="btn ghost" id="to-research-2" type="button">Tadqiqot rejimi</button>
+        <button class="btn" id="to-research-2" type="button" data-t="evidence">Explore the evidence</button>
+        <button class="btn ghost" id="replay" type="button" data-t="replay">Replay</button>
+        <button class="btn ghost" id="share" type="button" data-t="share">Share</button>
       </div>
+      <p class="note-line" id="share-note" aria-live="polite"></p>
     </article>
     <figure class="mplate" id="mplate" aria-hidden="true"><img id="mplate-img" alt=""><figcaption id="mplate-cap"></figcaption></figure>
-    <p class="credits">Suratlar: Wikimedia Commons (jamoat mulki, CC0; Féau va Blancard: Paris Musées). Chizma: Archives nationales (CC BY 4.0). Model: sxematik, 1887 chizmasi asosida.</p>
+    <p class="credits" data-t="credits">Photographs: Wikimedia Commons (public domain, CC0; Féau and Blancard: Paris Musées). Drawing: Archives nationales (CC BY 4.0). Model: schematic, based on the 1887 drawing.</p>
     <div class="progress" aria-hidden="true"><i id="progress"></i></div>
   </section>
 
-  <section class="rail" aria-label="Xronologiya">
-    <button class="play" id="play" type="button" aria-pressed="false" aria-label="Ijro etish">
+  <section class="rail" data-t-aria="railAria">
+    <button class="play" id="play" type="button" aria-pressed="false" data-t-aria="playAria">
       <svg class="i-play" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z"/></svg>
       <svg class="i-pause" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5h3v11H3zM8 1.5h3v11H8z"/></svg>
-      <span id="play-label">Ijro</span>
+      <span id="play-label">Play</span>
     </button>
-    <button class="view" id="photo-view" type="button" aria-pressed="false" aria-label="Surat olingan nuqtadan solishtirish" title="Kamerani surat olingan nuqtaga qo‘yish (F)">
+    <button class="view" id="photo-view" type="button" aria-pressed="false" data-t-aria="viewAria" data-t-title="viewTitle">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.8 5.2h3.1l1.3-2h3.6l1.3 2h3.1v8H1.8z"/><circle cx="8" cy="9.1" r="2.5"/></svg>
-      <span>Surat nuqtasi</span>
+      <span data-t="viewLabel">Photo viewpoint</span>
     </button>
     <div class="track">
       <div class="ticks" id="ticks"></div>
-      <input class="scrub" id="scrub" type="range" min="0" max="851" step="1" value="565" aria-label="Sana">
-      <div class="pticks" id="pticks" aria-label="Arxiv suratlari sanalari"></div>
+      <input class="scrub" id="scrub" type="range" min="0" max="851" step="1" value="565" data-t-aria="dateAria">
+      <div class="pticks" id="pticks" data-t-aria="photoDatesAria"></div>
       <div class="years" id="years"></div>
     </div>
-    <button class="view" id="to-museum" type="button" aria-label="Ko‘rgazma rejimiga qaytish">
+    <button class="view" id="to-museum" type="button" data-t-aria="toMuseumAria">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14h12M3 14V7l5-4 5 4v7M6.5 14v-4h3v4"/></svg>
-      <span>Ko‘rgazma</span>
+      <span data-t="exhibit">Exhibit</span>
     </button>
   </section>
 
   <figure class="plate" id="plate">
-    <button class="plate-open" id="plate-open" type="button" aria-label="Suratni kattalashtirish"><img id="plate-img" src="photos/1888-08-14.jpg" alt="14 avgust 1888: 2-qavat tayyor" width="330" height="720"></button>
+    <button class="plate-open" id="plate-open" type="button" data-t-aria="enlargeAria"><img id="plate-img" src="photos/1888-08-14.jpg" alt="" width="330" height="720"></button>
     <figcaption>
-      <span class="pk">Arxiv surati</span>
-      <b id="plate-date">14 avgust 1888</b>
-      <span class="pt" id="plate-title">2-qavat tayyor</span>
-      <span id="plate-who">Théophile Féau · Trocadéro minorasidan</span>
-      <span class="pm" id="plate-measure">Suratdan o‘lchov: ≈116 m</span>
-      <span id="plate-lag">sahnadagi kun bilan bir xil</span>
+      <span class="pk" data-t="plateKind">Archive photograph</span>
+      <b id="plate-date">14 August 1888</b>
+      <span class="pt" id="plate-title">2nd level complete</span>
+      <span id="plate-who">Théophile Féau</span>
+      <span class="pm" id="plate-measure">Measured on the print: ≈116 m</span>
+      <span id="plate-lag"></span>
       <a id="plate-src" href="https://commons.wikimedia.org/wiki/File:Construction_de_la_tour_Eiffel,_7%C3%A8me_arrondissement,_Paris._14_septembre_1888,_PH9114-12.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>
-      <label class="ovl" for="ovl"><span>Model ustida: <b id="ovl-v">55%</b></span><input id="ovl" type="range" min="0" max="100" step="5" value="55"></label>
-      <button class="pjump" id="plate-jump" type="button" hidden>Sahnani shu kunga o‘tkazish</button>
+      <label class="ovl" for="ovl"><span><span data-t="overModel">Over the model:</span> <b id="ovl-v">55%</b></span><input id="ovl" type="range" min="0" max="100" step="5" value="55"></label>
+      <button class="pjump" id="plate-jump" type="button" data-t="jump" hidden>Jump the scene to this day</button>
     </figcaption>
   </figure>
 
   <aside class="dossier" id="dossier" aria-live="polite">
-    <p class="phase"><span id="m-phase">2-qavat</span><span class="est" id="m-est" hidden>taxmin</span></p>
-    <h2 id="m-title">2-qavat yakunlandi</h2>
-    <p class="m-date" id="m-date">14 avgust 1888</p>
+    <p class="phase"><span id="m-phase"></span><span class="est" id="m-est" hidden></span></p>
+    <h2 id="m-title"></h2>
+    <p class="m-date" id="m-date"></p>
     <p id="m-text"></p>
-    <h3>Qanday qilingan</h3>
+    <h3 data-t="howDone">How it was done</h3>
     <p id="m-method"></p>
     <p class="note" id="m-note" hidden></p>
     <div class="src" id="m-src"></div>
     <dl class="figures">
-      <div><dt>Metall detallar</dt><dd>18 038</dd></div>
-      <div><dt>Parchin mixlar</dt><dd>2,5 mln</dd></div>
-      <div><dt>Temir</dt><dd>7 300 t</dd></div>
-      <div><dt>Ustaxona chizmalari</dt><dd>5 300</dd></div>
-      <div><dt>Maydondagi ishchilar</dt><dd>150–300</dd></div>
-      <div><dt>Muddat</dt><dd>2 yil 2 oy 5 kun</dd></div>
+      <div><dt data-t="f1k">Metal parts</dt><dd data-t="f1v">18,038</dd></div>
+      <div><dt data-t="f2k">Hot rivets</dt><dd data-t="f2v">2.5 million</dd></div>
+      <div><dt data-t="f3k">Iron</dt><dd data-t="f3v">7,300 t</dd></div>
+      <div><dt data-t="f4k">Workshop drawings</dt><dd data-t="f4v">5,300</dd></div>
+      <div><dt data-t="f5k">Workers on site</dt><dd data-t="f5v">150–300</dd></div>
+      <div><dt data-t="f6k">Build time</dt><dd data-t="f6v">2 years, 2 months, 5 days</dd></div>
     </dl>
     <details class="about">
-      <summary>Model haqida</summary>
-      <p>Minora shakli 8 yanvar 1887 shartnomasiga ilova qilingan umumiy ko‘rinish chizmasidan o‘lchangan (Archives nationales, CC BY 4.0): tashqi profil har 5 m da, oyoqlar orasidagi bo‘shliq, ark chizig‘i va panjara panellari. Qavatlar qurilgandagi balandliklarda: 57,6 / 115 / 276 m. Panjara chizmadagi asosiy X bog‘lovchilarni takrorlaydi, har bir mayda elementni emas.</p>
-      <p>1888-yil martidan keyingi balandliklar Théophile Féau’ning bir nuqtadan olingan suratlaridan o‘lchangan: 1- va 2-qavat orasidagi masofa masshtab qilib olindi, xato taxminan ±10 m. Oraliq kunlar chiziqli hisoblangan. «Taxmin» belgisi bor bosqichlarda manbada aniq raqam yo‘q. Raqamlar: <a href="https://artsandculture.google.com/exhibit/AQIqOkVv" target="_blank" rel="noopener">Google Arts &amp; Culture</a>.</p>
-      <p>Surat nuqtalari: Féau seriyasi eski Trocadéro saroyi minorasidan olingan (taxminan 680 m, 100 m balandlik); kadrlar fon bo‘yicha bir-biriga, 31 mart 1889 kadri modelga to‘rt nuqta bo‘yicha bog‘langan. Durandelle’ning 23.11.1888 surati uchun kamera PnP bilan hisoblangan: gorizontal kamera, yerdan 1,6 m, minoradan 228 m, linza siljishi bilan; xato 1,5 px. 1889-yilgi ko‘rgazma binolari va Trocadéro saroyi taxminiy hajmlar.</p>
-      <p>Arxiv suratlari Wikimedia Commons’dan olingan: jamoat mulki va CC0 (Féau va Blancard seriyalari: Paris Musées).</p>
-      <p>Claude Code bilan yasalgan: tadqiqot agenti xronologiyani manbalari bilan yig‘di, asosiy agent Three.js sahnasini yozdi, tekshiruvchi agent natijani alohida tekshirdi.</p>
+      <summary data-t="aboutSum">About the model</summary>
+      <p data-t="about1"></p>
+      <p data-t-html="about2"></p>
+      <p data-t="about3"></p>
+      <p data-t="about4"></p>
+      <p data-t="about5"></p>
     </details>
   </aside>
 
-  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Arxiv surati" hidden>
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" data-t-aria="lbAria" hidden>
     <figure><img id="lb-img" alt=""><figcaption id="lb-cap"></figcaption></figure>
-    <button class="lb-close" id="lb-close" type="button">Yopish</button>
+    <button class="lb-close" id="lb-close" type="button" data-t="close">Close</button>
   </div>
 </main>
 
@@ -351,6 +413,105 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+/* ---------- language ----------
+   English is the primary language, Uzbek the alternative. Order: ?lang=uz, the saved choice, the browser language. */
+const store = {
+  get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage may be blocked in a sandboxed frame */ } },
+};
+const UI = {
+  en: {
+    title: 'How the Eiffel Tower was built, 1887–1889',
+    loading: 'Loading the 3D model',
+    langAria: 'Switch to Uzbek', langLabel: 'O‘zbekcha',
+    themeToDark: 'Switch to the dark theme', themeToLight: 'Switch to the light theme',
+    stageAria: '3D model of the Eiffel Tower', museumAria: 'Exhibit',
+    eyebrow: 'Champ de Mars · Paris · 1887–1889', h1: 'How the Eiffel Tower was built',
+    hint: 'Drag to orbit, scroll to zoom. Space: play/pause, ← →: milestones, F: photographer’s viewpoint.',
+    introKickL: 'Champ de Mars · Paris',
+    introH: '2 years, 2 months, 5 days.<br>300 metres of iron.',
+    introP: 'Watch the Eiffel Tower rise from the foundations to the flag. At every stage the archive photograph taken that very day is laid over the 3D model, from the spot where the photographer stood.',
+    watch: 'Watch it rise', evidence: 'Explore the evidence',
+    introNote: '10 chapters · about 2 minutes · no sound',
+    kindPhoto: 'Archive photograph', kindViewpoint: 'From the photographer’s spot', kindDrawing: 'Drawing', kind3d: '3D model',
+    chaptersAria: 'Chapters', chapterN: 'Chapter {n}: {title}',
+    prev: 'Back', pause: 'Pause', resume: 'Resume', next: 'Next', skip: 'Skip',
+    endKick: 'Tour finished', endH: 'The tower is complete',
+    endP: 'Drag or swipe to turn the model. The construction dates, where the sources disagree, and all 20 photographs are in the research view.',
+    replay: 'Replay', share: 'Share', linkCopied: 'Link copied', shareFail: 'Copy this address: {url}',
+    shareTitle: 'How the Eiffel Tower was built',
+    shareText: 'The Eiffel Tower rising from the foundations to the flag, with the archive photograph of each day laid over a 3D model.',
+    credits: 'Photographs: Wikimedia Commons (public domain, CC0; Féau and Blancard: Paris Musées). Drawing: Archives nationales (CC BY 4.0). Model: schematic, based on the 1887 drawing.',
+    railAria: 'Timeline', playAria: 'Play', pauseAria: 'Pause', play: 'Play',
+    viewAria: 'Compare with the photograph from its viewpoint', viewTitle: 'Put the camera where the photograph was taken (F)', viewLabel: 'Photo viewpoint',
+    dateAria: 'Date', photoDatesAria: 'Dates of archive photographs', toMuseumAria: 'Back to the exhibit', exhibit: 'Exhibit',
+    enlargeAria: 'Enlarge the photograph', plateKind: 'Archive photograph', overModel: 'Over the model:', jump: 'Jump the scene to this day',
+    measured: 'Measured on the print: ≈{h} m', lagSame: 'same day as the scene', lagBefore: 'taken {n} days before the scene date', lagAfter: 'taken {n} days after the scene date',
+    howDone: 'How it was done', estimate: 'estimate', measuredChip: 'measured on print', sourcesDiffer: 'Where sources differ: ',
+    f1k: 'Metal parts', f1v: '18,038', f2k: 'Hot rivets', f2v: '2.5 million', f3k: 'Iron', f3v: '7,300 t',
+    f4k: 'Workshop drawings', f4v: '5,300', f5k: 'Workers on site', f5v: '150–300', f6k: 'Build time', f6v: '2 years, 2 months, 5 days',
+    aboutSum: 'About the model',
+    about1: 'The tower’s shape was measured from the general elevation annexed to the contract of 8 January 1887 (Archives nationales, CC BY 4.0): the outer profile every 5 m, the gap between the legs, the arch line and the lattice panels. The levels stand at their as-built heights: 57.6 / 115 / 276 m. The lattice repeats the main X bracing of the drawing, not every small member.',
+    about2: 'Heights after March 1888 are measured on Théophile Féau’s photographs, all taken from one point: the distance between the 1st and 2nd levels served as the scale, and the error is about ±10 m. Days in between are interpolated linearly. An “estimate” tag marks stages where the source gives no exact figure. Figures: <a href="https://artsandculture.google.com/exhibit/AQIqOkVv" target="_blank" rel="noopener">Google Arts &amp; Culture</a>.',
+    about3: 'Photograph viewpoints: Féau’s series was shot from a tower of the old Trocadéro palace (about 680 m away, 100 m up); the frames are registered to each other by the background, and the 31 March 1889 frame is tied to the model by four points. For Durandelle’s photograph of 23 November 1888 the camera was solved with PnP: a level camera 1.6 m above the ground, 228 m from the tower, with lens shift; error 1.5 px. The 1889 fair buildings and the Trocadéro palace are approximate volumes.',
+    about4: 'Archive photographs come from Wikimedia Commons: public domain and CC0 (Féau and Blancard series: Paris Musées).',
+    about5: 'Made with Claude Code: a research agent compiled the chronology with its sources, the main agent wrote the Three.js scene, and a verifier agent checked the result separately.',
+    lbAria: 'Archive photograph', close: 'Close',
+    flagNote: '(≈312 with the flag)', workDay: 'work day {n}', workDone: 'construction finished', workOpen: 'tower open',
+    drawing: 'Drawing', photograph: 'Photograph',
+    level1: '1st level', level2: '2nd level', level3: '3rd level', summit: 'Summit',
+  },
+  uz: {
+    title: 'Eyfel minorasi qurilishi, 1887–1889',
+    loading: '3D model yuklanmoqda',
+    langAria: 'Inglizchaga o‘tish', langLabel: 'English',
+    themeToDark: 'Qorong‘i mavzuga o‘tish', themeToLight: 'Ochiq mavzuga o‘tish',
+    stageAria: 'Eyfel minorasining 3D modeli', museumAria: 'Ko‘rgazma',
+    eyebrow: 'Champ de Mars · Parij · 1887–1889', h1: 'Eyfel minorasi qurilishi',
+    hint: 'Sichqoncha bilan aylantiring, g‘ildirak bilan yaqinlashtiring. Bo‘sh joy: ijro/pauza, ← →: bosqichlar, F: surat nuqtasi.',
+    introKickL: 'Champ de Mars · Parij',
+    introH: '2 yil, 2 oy, 5 kun.<br>300 metr temir.',
+    introP: 'Eyfel minorasi poydevordan bayroqqacha qanday o‘sganini ko‘ring. Har bosqichda o‘sha kuni olingan arxiv surati model ustiga fotograf turgan nuqtadan qo‘yiladi.',
+    watch: 'O‘sishini ko‘rish', evidence: 'Dalillarni ko‘rish',
+    introNote: '10 bob · taxminan 2 daqiqa · ovozsiz',
+    kindPhoto: 'Arxiv surati', kindViewpoint: 'Surat nuqtasidan', kindDrawing: 'Chizma', kind3d: '3D model',
+    chaptersAria: 'Boblar', chapterN: '{n}-bob: {title}',
+    prev: 'Orqaga', pause: 'Pauza', resume: 'Davom etish', next: 'Keyingisi', skip: 'O‘tkazish',
+    endKick: 'Ko‘rgazma tugadi', endH: 'Minora to‘liq',
+    endP: 'Modelni sichqoncha yoki barmoq bilan aylantirib ko‘ring. Qurilish sanalari, manbalar farqi va barcha 20 ta suratni solishtirish tadqiqot rejimida.',
+    replay: 'Qayta ko‘rish', share: 'Ulashish', linkCopied: 'Havola nusxalandi', shareFail: 'Manzilni nusxalang: {url}',
+    shareTitle: 'Eyfel minorasi qurilishi',
+    shareText: 'Eyfel minorasi poydevordan bayroqqacha: har kunning arxiv surati 3D model ustiga qo‘yilgan.',
+    credits: 'Suratlar: Wikimedia Commons (jamoat mulki, CC0; Féau va Blancard: Paris Musées). Chizma: Archives nationales (CC BY 4.0). Model: sxematik, 1887 chizmasi asosida.',
+    railAria: 'Xronologiya', playAria: 'Ijro etish', pauseAria: 'Pauza', play: 'Ijro',
+    viewAria: 'Surat olingan nuqtadan solishtirish', viewTitle: 'Kamerani surat olingan nuqtaga qo‘yish (F)', viewLabel: 'Surat nuqtasi',
+    dateAria: 'Sana', photoDatesAria: 'Arxiv suratlari sanalari', toMuseumAria: 'Ko‘rgazma rejimiga qaytish', exhibit: 'Ko‘rgazma',
+    enlargeAria: 'Suratni kattalashtirish', plateKind: 'Arxiv surati', overModel: 'Model ustida:', jump: 'Sahnani shu kunga o‘tkazish',
+    measured: 'Suratdan o‘lchov: ≈{h} m', lagSame: 'sahnadagi kun bilan bir xil', lagBefore: 'sahnadagi kundan {n} kun oldin olingan', lagAfter: 'sahnadagi kundan {n} kun keyin olingan',
+    howDone: 'Qanday qilingan', estimate: 'taxmin', measuredChip: 'suratdan o‘lchov', sourcesDiffer: 'Manbalar farqi: ',
+    f1k: 'Metall detallar', f1v: '18 038', f2k: 'Parchin mixlar', f2v: '2,5 mln', f3k: 'Temir', f3v: '7 300 t',
+    f4k: 'Ustaxona chizmalari', f4v: '5 300', f5k: 'Maydondagi ishchilar', f5v: '150–300', f6k: 'Muddat', f6v: '2 yil 2 oy 5 kun',
+    aboutSum: 'Model haqida',
+    about1: 'Minora shakli 8 yanvar 1887 shartnomasiga ilova qilingan umumiy ko‘rinish chizmasidan o‘lchangan (Archives nationales, CC BY 4.0): tashqi profil har 5 m da, oyoqlar orasidagi bo‘shliq, ark chizig‘i va panjara panellari. Qavatlar qurilgandagi balandliklarda: 57,6 / 115 / 276 m. Panjara chizmadagi asosiy X bog‘lovchilarni takrorlaydi, har bir mayda elementni emas.',
+    about2: '1888-yil martidan keyingi balandliklar Théophile Féau’ning bir nuqtadan olingan suratlaridan o‘lchangan: 1- va 2-qavat orasidagi masofa masshtab qilib olindi, xato taxminan ±10 m. Oraliq kunlar chiziqli hisoblangan. «Taxmin» belgisi bor bosqichlarda manbada aniq raqam yo‘q. Raqamlar: <a href="https://artsandculture.google.com/exhibit/AQIqOkVv" target="_blank" rel="noopener">Google Arts &amp; Culture</a>.',
+    about3: 'Surat nuqtalari: Féau seriyasi eski Trocadéro saroyi minorasidan olingan (taxminan 680 m, 100 m balandlik); kadrlar fon bo‘yicha bir-biriga, 31 mart 1889 kadri modelga to‘rt nuqta bo‘yicha bog‘langan. Durandelle’ning 23.11.1888 surati uchun kamera PnP bilan hisoblangan: gorizontal kamera, yerdan 1,6 m, minoradan 228 m, linza siljishi bilan; xato 1,5 px. 1889-yilgi ko‘rgazma binolari va Trocadéro saroyi taxminiy hajmlar.',
+    about4: 'Arxiv suratlari Wikimedia Commons’dan olingan: jamoat mulki va CC0 (Féau va Blancard seriyalari: Paris Musées).',
+    about5: 'Claude Code bilan yasalgan: tadqiqot agenti xronologiyani manbalari bilan yig‘di, asosiy agent Three.js sahnasini yozdi, tekshiruvchi agent natijani alohida tekshirdi.',
+    lbAria: 'Arxiv surati', close: 'Yopish',
+    flagNote: '(bayroq bilan ≈312)', workDay: 'ish kuni {n}', workDone: 'qurilish tugagan', workOpen: 'minora ochiq',
+    drawing: 'Chizma', photograph: 'Surat',
+    level1: '1-qavat', level2: '2-qavat', level3: '3-qavat', summit: 'Cho‘qqi',
+  },
+};
+const MONTHS = {
+  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+  uz: ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
+};
+const langParam = new URLSearchParams(location.search).get('lang');
+let lang = [langParam, store.get('eiffel-lang'), (navigator.language || '').slice(0, 2)].find(l => l === 'en' || l === 'uz') || 'en';
+const tr = (k, v = {}) => (UI[lang][k] ?? UI.en[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => v[n]);
+try { const s = store.get('eiffel-theme'); if (s === 'light' || s === 'dark') document.documentElement.dataset.theme = s; } catch { /* ignore */ }
+
 /* ---------- time ---------- */
 const DAY = 86400000;
 const D = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
@@ -362,9 +523,8 @@ const DONE = D('1889-03-31');
 const PAVILIONS = D('1889-01-20');
 const END = D('1889-05-26');
 const TOTAL_DAYS = Math.round((END - START) / DAY);
-const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
-const fmtDay = ms => { const d = new Date(ms); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
-const fmtMonth = ms => { const d = new Date(ms); return `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+const fmtDay = ms => { const d = new Date(ms); return `${d.getUTCDate()} ${MONTHS[lang][d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+const fmtMonth = ms => { const d = new Date(ms); return `${MONTHS[lang][d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
 const clamp01 = x => Math.max(0, Math.min(1, x));
 const smooth = (a, b, x) => { const u = clamp01((x - a) / (b - a)); return u * u * (3 - 2 * u); };
 const easeIO = u => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
@@ -546,7 +706,7 @@ let mode = 'museum';
 let compareOn = false;
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 1.5 : 1.75));
 renderer.localClippingEnabled = true;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1088,9 +1248,6 @@ MILESTONES.forEach(m => {
   b.type = 'button';
   b.className = 'tick';
   b.style.left = `${(100 * (m.t - START)) / (END - START)}%`;
-  const when = m.month ? fmtMonth(m.t) : fmtDay(m.t);
-  b.title = `${when}: ${m.title}`;
-  b.setAttribute('aria-label', `${when}: ${m.title}`);
   b.addEventListener('click', () => { setPlaying(false); t = m.t; });
   ticksEl.appendChild(b);
   m.btn = b;
@@ -1109,8 +1266,6 @@ PHOTOS.forEach(p => {
   b.type = 'button';
   b.className = 'ptick';
   b.style.left = `${(100 * (p.t - START)) / (END - START)}%`;
-  b.title = `Surat: ${fmtPhoto(p)}`;
-  b.setAttribute('aria-label', `Arxiv surati, ${fmtPhoto(p)}: ${p.title}`);
   b.addEventListener('click', () => { setPlaying(false); t = p.t; });
   pticksEl.appendChild(b);
   p.btn = b;
@@ -1138,7 +1293,7 @@ function renderPhoto(i) {
   $('plate-who').textContent = WHO[p.who];
   const pm = $('plate-measure');
   pm.hidden = !p.h;
-  pm.textContent = p.h ? `Suratdan o‘lchov: ≈${p.h} m` : '';
+  pm.textContent = p.h ? tr('measured', { h: p.h }) : '';
   $('plate-src').href = p.page;
   PHOTOS.forEach((x, j) => x.btn.classList.toggle('on', j === i));
   const next = PHOTOS[i + 1];
@@ -1149,7 +1304,7 @@ function renderPhoto(i) {
 function updatePlateLag() {
   const p = PHOTOS[shownPhoto];
   const days = Math.round((t - p.t) / DAY);
-  $('plate-lag').textContent = days === 0 ? 'sahnadagi kun bilan bir xil' : days > 0 ? `sahnadagi kundan ${days} kun oldin olingan` : `sahnadagi kundan ${-days} kun keyin olingan`;
+  $('plate-lag').textContent = days === 0 ? tr('lagSame') : days > 0 ? tr('lagBefore', { n: days }) : tr('lagAfter', { n: -days });
   if (plateJump.hidden !== (days === 0)) { plateJump.hidden = days === 0; fitPlate(); }
 }
 plateJump.addEventListener('click', () => { setPlaying(false); t = PHOTOS[shownPhoto].t; });
@@ -1166,7 +1321,7 @@ function openLightbox() {
   const p = PHOTOS[shownPhoto];
   $('lb-img').src = p.file;
   $('lb-img').alt = plateImg.alt;
-  $('lb-cap').textContent = `${fmtPhoto(p)} · ${p.title} · ${WHO[p.who]}${p.h ? ` · suratdan o‘lchov ≈${p.h} m` : ''}`;
+  $('lb-cap').textContent = `${fmtPhoto(p)} · ${p.title} · ${WHO[p.who]}${p.h ? ` · ${tr('measured', { h: p.h })}` : ''}`;
   lbReturn = document.activeElement;
   lightbox.hidden = false;
   $('lb-close').focus();
@@ -1185,14 +1340,14 @@ function renderMilestone(i) {
   $('m-phase').textContent = m.phase;
   const chip = $('m-est');
   chip.hidden = !(m.est || m.measured);
-  chip.textContent = m.measured ? 'suratdan o‘lchov' : 'taxmin';
+  chip.textContent = m.measured ? tr('measuredChip') : tr('estimate');
   $('m-title').textContent = m.title;
   $('m-date').textContent = m.month ? fmtMonth(m.t) : fmtDay(m.t);
   $('m-text').textContent = m.text;
   $('m-method').textContent = m.method;
   const note = $('m-note');
   note.hidden = !m.note;
-  note.textContent = m.note ? `Manbalar farqi: ${m.note}` : '';
+  note.textContent = m.note ? tr('sourcesDiffer') + m.note : '';
   $('m-src').replaceChildren(...srcLinks(m.src));
   MILESTONES.forEach((x, j) => x.btn.classList.toggle('on', j === i));
 }
@@ -1204,8 +1359,8 @@ function setPlaying(p) {
   if (p && t >= END - DAY) t = START;
   playing = p;
   playBtn.setAttribute('aria-pressed', String(p));
-  playBtn.setAttribute('aria-label', p ? 'Pauza' : 'Ijro etish');
-  playLabel.textContent = p ? 'Pauza' : 'Ijro';
+  playBtn.setAttribute('aria-label', tr(p ? 'pauseAria' : 'playAria'));
+  playLabel.textContent = tr(p ? 'pause' : 'play');
   controls.autoRotate = p && !reduceMotion && !compareOn && mode === 'research';
 }
 const photoBtn = $('photo-view');
@@ -1332,8 +1487,8 @@ function updateUI(H) {
   dateEl.dateTime = new Date(Math.max(t, START)).toISOString().slice(0, 10);
   const done = t >= DONE;
   hEl.textContent = done ? '300' : String(Math.round(H));
-  flagNoteEl.textContent = done ? '(bayroq bilan ≈312)' : '';
-  workEl.textContent = !done ? `ish kuni ${Math.max(0, day) + 1}` : t < D('1889-05-15') ? 'qurilish tugagan' : 'minora ochiq';
+  flagNoteEl.textContent = done ? tr('flagNote') : '';
+  workEl.textContent = !done ? tr('workDay', { n: Math.max(0, day) + 1 }) : t < D('1889-05-15') ? tr('workDone') : tr('workOpen');
   scrub.value = String(day);
   const i = milestoneIndex(t);
   if (i !== shown) renderMilestone(i);
@@ -1377,11 +1532,12 @@ function keepFocus(el) {
   if (a && a !== document.body && a.closest('[hidden]')) el.focus({ preventScroll: true });
 }
 function showOnly(el) { for (const k of ['intro', 'caption', 'ending']) museumEls[k].hidden = museumEls[k] !== el; }
-function credit(p) { return p ? `${p === ELEVATION ? 'Chizma' : 'Surat'}: ${WHO[p.who]}, ${p === ELEVATION ? '8 yanvar 1887' : fmtPhoto(p)} · ${LICENCE[p.who]}` : ''; }
+function credit(p) { return p ? `${tr(p === ELEVATION ? 'drawing' : 'photograph')}: ${WHO[p.who]}, ${p === ELEVATION ? fmtDay(ELEVATION.t) : fmtPhoto(p)} · ${LICENCE[p.who]}` : ''; }
 function renderCaption(c, i) {
   $('c-step').textContent = `${i + 1} / ${CHAPTERS.length}`;
   const ph = c.photo ? PHOTO_BY_DATE[c.photo] : c.plate === 'elevation' ? ELEVATION : c.plate ? PHOTO_BY_DATE[c.plate] : null;
-  $('c-kind').textContent = c.photo ? 'Surat nuqtasidan' : c.plate === 'elevation' ? 'Chizma' : c.plate ? 'Arxiv surati' : '3D model';
+  $('c-kind').textContent = tr(c.photo ? 'kindViewpoint' : c.plate === 'elevation' ? 'kindDrawing' : c.plate ? 'kindPhoto' : 'kind3d');
+  markDots(i);
   $('c-title').textContent = c.title;
   $('c-when').textContent = c.when;
   $('c-text').textContent = c.text;
@@ -1395,7 +1551,7 @@ function showIntro() {
   tour.active = false; tour.done = false;
   overlayState.photo = null; overlayState.opacity = 0;
   museumEls.mplate.classList.remove('on');
-  t = END;
+  startIntroLapse();
   jumpTo('hero');
   showOnly(museumEls.intro);
   keepFocus($('explore'));
@@ -1415,7 +1571,7 @@ function setMuseumControls(free) {
 function startTour() {
   if (mode !== 'museum') setMode('museum');
   tour.active = true; tour.paused = false; tour.done = false; tour.ch = -1;
-  $('c-pause').textContent = 'Pauza'; $('c-pause').setAttribute('aria-pressed', 'false');
+  $('c-pause').textContent = tr('pause'); $('c-pause').setAttribute('aria-pressed', 'false');
   document.documentElement.dataset.tour = 'playing';
   showOnly(museumEls.caption);
   setMuseumControls(false);
@@ -1452,7 +1608,7 @@ function endTour() {
 }
 function showPlate(p) {
   $('mplate-img').src = p.file;
-  $('mplate-img').alt = `${p === ELEVATION ? '8 yanvar 1887' : fmtPhoto(p)}: ${p.title}`;
+  $('mplate-img').alt = `${p === ELEVATION ? fmtDay(ELEVATION.t) : fmtPhoto(p)}: ${p.title}`;
   $('mplate-cap').textContent = `${p.title} · ${credit(p)}`;
   museumEls.mplate.classList.add('on');
 }
@@ -1503,7 +1659,7 @@ $('c-pause').addEventListener('click', () => {
   if (!tour.active) return;
   tour.paused = !tour.paused;
   if (tour.paused) tour.pauseAt = performance.now(); else tour.t0 += performance.now() - tour.pauseAt;
-  $('c-pause').textContent = tour.paused ? 'Davom etish' : 'Pauza';
+  $('c-pause').textContent = tr(tour.paused ? 'resume' : 'pause');
   $('c-pause').setAttribute('aria-pressed', String(tour.paused));
 });
 
@@ -1539,7 +1695,15 @@ $('to-research-2').addEventListener('click', () => setMode('research'));
 $('to-museum').addEventListener('click', () => setMode('museum'));
 document.addEventListener('keydown', e => {
   if (!lightbox.hidden) { if (e.key === 'Escape') closeLightbox(); return; }
-  if (mode === 'museum') { if (e.key === 'Escape' && tour.active) { e.preventDefault(); exitTour(); } return; }
+  if (mode === 'museum') {
+    if (!tour.active) return;
+    const tag = (e.target.tagName || '').toLowerCase();
+    if (e.key === 'Escape') { e.preventDefault(); exitTour(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); $('c-next').click(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); $('c-prev').click(); }
+    else if (e.key === ' ' && tag !== 'button') { e.preventDefault(); $('c-pause').click(); }
+    return;
+  }
   const tag = (e.target.tagName || '').toLowerCase();
   if (e.key === ' ' && tag !== 'button' && tag !== 'input' && tag !== 'summary') { e.preventDefault(); setPlaying(!playing); }
   if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); setCompare(!compareOn); }
@@ -1653,6 +1817,7 @@ function adaptQuality(ms) {
   if (quality.skip > 0) { quality.skip--; return; }
   const ratio = renderer.getPixelRatio();
   if (fps < 40 && ratio > 0.75) { renderer.setPixelRatio(Math.max(0.75, ratio - 0.25)); quality.skip = 1; }
+  else if (fps < 30 && ratio <= 0.75) enterLite();
 }
 
 const SPEED = 21; // research playback: days per second
@@ -1665,6 +1830,7 @@ function frame(now) {
     t += dt * SPEED * DAY;
     if (t >= END) { t = END; setPlaying(false); }
   }
+  stepIntro(now);
   stepTour(now);
   if (mode === 'research') {
     const p = compareOn ? PHOTOS[shownPhoto] : null;
@@ -1679,7 +1845,10 @@ function frame(now) {
   renderer.render(scene, camera);
   placeTags();
   placeOverlay();
-  if (firstFrame) { firstFrame = false; performance.mark('eiffel-first-frame'); document.documentElement.dataset.ready = '1'; }
+  if (firstFrame) {
+    firstFrame = false; performance.mark('eiffel-first-frame'); document.documentElement.dataset.ready = '1';
+    const boot = $('boot'); boot.classList.add('gone'); setTimeout(() => boot.remove(), 500);
+  }
   requestAnimationFrame(frame);
 }
 
@@ -1687,15 +1856,247 @@ function frame(now) {
 window.__eiffel = {
   startTour,
   state: () => ({ mode, chapter: tour.active ? CHAPTERS[tour.ch].id : null, finished: tour.done, phase: tour.phase, paused: tour.paused,
-    date: new Date(t).toISOString().slice(0, 10), height: t >= DONE ? POLE : heightAt(t), camMoving: !!camAnim }),
+    lang, lite, date: new Date(t).toISOString().slice(0, 10), height: t >= DONE ? POLE : heightAt(t), camMoving: !!camAnim }),
   // a world point → page pixels through the live camera (view offsets included)
   project: (x, y, z) => { v3.set(x, y, z).project(camera); const r = canvas.getBoundingClientRect(); return { x: r.left + (v3.x + 1) / 2 * r.width, y: r.top + (1 - v3.y) / 2 * r.height }; },
   info: () => ({ ...renderer.info.render, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, pixelRatio: renderer.getPixelRatio() }),
   fit: date => { const p = PHOTO_BY_DATE[date]; const f = p && photoFit(p); return f && { s: f.s, res: f.res }; },
   view: name => { camAnim = null; jumpTo(name); },
   setDate: iso => { t = D(iso); },
+  setLang: applyLang,
+  replayIntro: () => showIntro(),
 };
 
+/* ---------- English text for the data tables (the Uzbek originals stay in the tables above) ---------- */
+const EN = {
+  src: {
+    gaBirth: 'Google Arts & Culture: the tower’s birth', elev: 'Archives nationales: 1887 drawing',
+    orsayCaisson: 'Musée d’Orsay: caisson', teCyl: 'toureiffel.paris: jacks', teQuick: 'toureiffel.paris: construction',
+    teHeight: 'toureiffel.paris: height', teLifts: 'toureiffel.paris: lifts', vt: 'Virginia Tech: construction process',
+  },
+  who: {
+    feau: 'Théophile Féau · from the old Trocadéro tower', durandelle: 'Louis-Émile Durandelle',
+    blancard: 'Hippolyte Blancard · from the Seine side', unknown: 'Author unknown', archives: 'Archives nationales (France)',
+  },
+  licence: { feau: 'Paris Musées, CC0', blancard: 'Paris Musées, CC0', durandelle: 'public domain', unknown: 'public domain', archives: 'CC BY 4.0' },
+  elevation: 'General elevation, annexed to the 8 January 1887 contract',
+  photo: {
+    '1887-04-15': 'Caissons for the leg on the Seine side', '1887-08-10': 'First sections of the legs', '1887-09-09': 'Legs rising',
+    '1887-12-07': 'Legs on timber stagings', '1887-12-12': 'Legs on stagings', '1888-02-10': 'Legs approaching the 1st level',
+    '1888-03-15': '1st-level girders meeting', '1888-06-14': 'Legs above the 1st level', '1888-07-10': '2nd-level girders being assembled',
+    '1888-08-14': '2nd level complete', '1888-09-14': 'Upper shaft begins', '1888-10-14': 'Upper shaft rising', '1888-11-14': 'Upper shaft rising',
+    '1888-11-23': 'State of construction, from the Champ-de-Mars', '1888-12-26': 'Upper shaft rising', '1889-01-20': 'Upper shaft rising',
+    '1889-02-12': 'Close to the 3rd level', '1889-03-12': 'Summit lantern being assembled', '1889-03-15': 'Summit turret being assembled',
+    '1889-03-31': 'The day construction ended',
+  },
+  ms: {
+    '1887-01-26': { phase: 'Foundations', title: 'Digging begins',
+      text: `Pits for the four legs began to be dug on the Champ de Mars. Each leg rests on four separate stone foundations, 16 in all.`,
+      method: `Under the legs on the Seine side the ground was waterlogged. Iron caissons worked with compressed air were sunk there, and the workers dug in a dry chamber below the water table.`,
+      note: `Some sources give 28 January as the start. 26 January matches the “2 years, 2 months, 5 days” span exactly.` },
+    '1887-05-31': { phase: 'Foundations', title: 'Foundations ready',
+      text: `The 16 stone foundations were laid in 4–5 months; sources differ on the duration. The base plate of each iron leg was set on top of its foundation.`,
+      method: `Sand boxes and hydraulic jacks were placed under the base plates. Letting a little sand out, or turning a jack, lowered or raised a leg to the millimetre.` },
+    '1887-07-01': { phase: 'Legs', title: 'Metal assembly begins',
+      text: `The parts were made in Eiffel’s workshop at Levallois-Perret and arrived numbered. Each piece goes to its own place on the drawing.`,
+      method: `Most of the rivets were driven in the workshop, the rest on site. On site each rivet took four men: one heated it, one held it, one shaped the head and one swung the hammer.`,
+      note: `Rare Historical Photos also gives 18 July for the start of metal assembly.` },
+    '1887-12-07': { phase: 'Legs', title: 'Legs on timber staging',
+      text: `A photograph of 7 December 1887 shows the sloping legs on timber staging, built so that the legs would not lean inwards under their own weight. No source gives the height for this day; the ~30 m in the model is an estimate.`,
+      method: `12 timber stagings of 30 m and 4 of 45 m. Small lifting cranes were fixed directly to the tower.`,
+      note: `Rare Historical Photos gives the large stagings as 40 metres.` },
+    '1888-03-20': { phase: '1st level', title: '1st level complete',
+      text: `At 57 metres the four legs were joined by horizontal girders. From then on the structure carried itself up and the stagings were no longer needed.`,
+      method: `Where the legs meet, the error had to be within millimetres. Sand boxes and hydraulic jacks brought the legs to exactly the right position.`,
+      note: `This is the date where the sources differ most: 20 March, 1 April and 29 April 1888.` },
+    '1888-05-15': { phase: '2nd level', title: 'Second stage begins',
+      text: `Ordinary cranes reached only the 1st level. To work higher, the cranes were moved inside the legs.`,
+      method: `Steam-driven “creeper” cranes climbed with the tower along the rails of the future lifts.`,
+      note: `Google Arts & Culture puts the start of the second stage in June 1888.` },
+    '1888-08-14': { phase: '2nd level', title: '2nd level complete',
+      text: `The tower reached 115 metres. Above this height the four legs merge into a single shaft.`,
+      method: `Parts were lifted by the creeper cranes; the riveting gangs went up to the work with their own forges.`,
+      note: `The official site says 14 August; Unseen Histories gives the end of the second stage as July 1888.` },
+    '1888-12-26': { phase: 'Upper shaft', title: 'Upper shaft rising',
+      text: `On Féau’s photograph of 26 December the tower stands at ≈217 m (measured on the print, ±10 m). Rare Historical Photos says it passed 600 feet (≈183 m) by the end of the year; the measurement does not contradict this.`,
+      method: `The higher it went, the lighter the parts. Creeper cranes and winches lifted them.` },
+    '1889-03-15': { phase: 'Upper shaft', title: '3rd level and lantern',
+      text: `Durandelle’s photograph shows the tower up to the 3rd level (276 m) and work starting on the lantern at the top.`,
+      method: `Near the top the working area narrows to a few metres; the parts are small and light.` },
+    '1889-03-31': { phase: 'Completion', title: 'Construction finished',
+      text: `The French flag was raised on the summit. The tower is 300 metres, about 312 m with the flagpole. It was then the tallest structure in the world.`,
+      method: `Total time: 2 years, 2 months, 5 days. About 18,038 parts and 2.5 million rivets.`,
+      note: `Some sources say assembly ended on 30 March.` },
+    '1889-05-06': { phase: 'Opening', title: 'The World’s Fair opens',
+      text: `The Exposition Universelle opened in Paris. The tower was its main structure.`,
+      method: `The lifts were still being adjusted.` },
+    '1889-05-15': { phase: 'Opening', title: 'The tower opens to the public',
+      text: `Nine days after the fair opened, visitors began to climb the tower.`,
+      method: `In the first days visitors mostly climbed the stairs.`,
+      note: `Sources differ on when the lifts began to run.` },
+    '1889-05-26': { phase: 'Opening', title: 'The lifts start running',
+      text: `Roux, Combaluzier et Lepape lifts in the east and west legs, Otis lifts (to the 2nd level) in the north and south legs, and Edoux lifts from the 2nd level to the top.`,
+      method: `Hydraulic lifts; they run on the rails the creeper cranes had climbed.`,
+      note: `According to the official site the lifts ran almost from the opening.` },
+  },
+  ch: {
+    design: { title: 'The design: a 300-metre iron tower', when: '1884 – 1887',
+      text: `In 1884 engineers Maurice Koechlin and Émile Nouguier of Eiffel’s company sketched a 300-metre iron tower. The architect Stephen Sauvestre added the arches under the 1st level and the decoration. The contract was signed on 8 January 1887; the general elevation on screen is annexed to that contract.` },
+    down: { title: 'Taking the tower down to the foundations', when: '1889 → 1887',
+      text: `The tower is now shown in the order it was built: foundations, four legs, first level, second level and upper shaft. At each stage the archive photograph taken that day is laid over the model from the same spot.` },
+    found: { title: 'Foundations', when: 'January – May 1887',
+      text: `Digging began on 26 January 1887 (some sources say 28 January). Each leg rests on four separate stone foundations, 16 in all. Under the legs on the Seine side, iron caissons worked with compressed air were sunk.` },
+    legs: { title: 'Legs and timber stagings', when: '12 December 1887',
+      text: `Metal assembly began on 1 July 1887. So that the sloping legs would not lean inwards, 12 stagings of 30 m and 4 of 45 m were built under them.` },
+    f1: { title: 'First level', when: '15 March 1888',
+      text: `At 57 metres the four legs were joined by horizontal girders. Sand boxes and hydraulic jacks brought the legs to the exact position; after that the stagings were taken away.` },
+    f2: { title: 'Second level', when: '14 August 1888',
+      text: `The tower reached 115 metres. Parts were lifted by steam-driven “creeper” cranes that climbed with the tower along the rails of the future lifts.` },
+    upper: { title: 'Upper shaft', when: '23 November 1888',
+      text: `Louis-Émile Durandelle took this photograph from the Champ-de-Mars: above the 2nd level the four legs have merged into a single shaft and the upper shaft is being assembled. On Féau’s photographs the tower was ≈179 m on 14 November and ≈217 m on 26 December.` },
+    top: { title: 'Third level and lantern', when: '12 March 1889',
+      text: `The third level is at 276 metres. The lantern at the summit is being assembled; the higher it goes, the smaller and lighter the parts.` },
+    complete: { title: 'Construction finished', when: '31 March 1889',
+      text: `The French flag was raised on the summit. The tower is 300 metres, about 312 m with the flagpole. Total time 2 years, 2 months, 5 days: about 18,038 parts and 2.5 million rivets.` },
+    open: { title: 'The fair opens', when: '6 – 15 May 1889',
+      text: `The Exposition Universelle opened on 6 May 1889; the tower opened to visitors on 15 May.` },
+  },
+};
+
+/* The Uzbek originals are kept in `uz` on each object, so switching language rewrites the live fields. */
+for (const m of MILESTONES) m.uz = { phase: m.phase, title: m.title, text: m.text, method: m.method, note: m.note };
+for (const p of PHOTOS) p.uz = { title: p.title };
+for (const c of CHAPTERS) c.uz = { title: c.title, when: c.when, text: c.text };
+ELEVATION.uz = { title: ELEVATION.title };
+const SRC_UZ = Object.fromEntries(Object.entries(SRC).map(([k, v]) => [k, v[0]]));
+const WHO_UZ = { ...WHO }, LICENCE_UZ = { ...LICENCE };
+for (const lv of LEVELS) lv.uz = { k: lv.k };
+function localiseData() {
+  const en = lang === 'en';
+  for (const m of MILESTONES) Object.assign(m, en ? { note: undefined, ...EN.ms[m.d] } : m.uz);
+  for (const p of PHOTOS) p.title = en ? EN.photo[p.d] : p.uz.title;
+  for (const c of CHAPTERS) Object.assign(c, en ? EN.ch[c.id] : c.uz);
+  ELEVATION.title = en ? EN.elevation : ELEVATION.uz.title;
+  for (const k of Object.keys(SRC)) SRC[k][0] = (en && EN.src[k]) || SRC_UZ[k];
+  Object.assign(WHO, en ? EN.who : WHO_UZ);
+  Object.assign(LICENCE, en ? EN.licence : LICENCE_UZ);
+  LEVELS.forEach((lv, i) => { lv.k = tr(['level1', 'level2', 'level3', 'summit'][i]); lv.el.innerHTML = `<b>${lv.k}</b><span>${en ? lv.v.replace(',', '.') : lv.v}</span>`; });
+}
+function labelTicks() {
+  for (const m of MILESTONES) {
+    const when = m.month ? fmtMonth(m.t) : fmtDay(m.t);
+    m.btn.title = `${when}: ${m.title}`;
+    m.btn.setAttribute('aria-label', `${when}: ${m.title}`);
+  }
+  for (const p of PHOTOS) {
+    p.btn.title = `${tr('photograph')}: ${fmtPhoto(p)}`;
+    p.btn.setAttribute('aria-label', `${tr('plateKind')}, ${fmtPhoto(p)}: ${p.title}`);
+  }
+}
+function applyLang(next) {
+  lang = next;
+  store.set('eiffel-lang', lang);
+  const L = UI[lang];
+  document.documentElement.lang = lang;
+  document.title = L.title;
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = L[e.dataset.t]; });
+  document.querySelectorAll('[data-t-html]').forEach(e => { e.innerHTML = L[e.dataset.tHtml]; });
+  document.querySelectorAll('[data-t-aria]').forEach(e => e.setAttribute('aria-label', L[e.dataset.tAria]));
+  document.querySelectorAll('[data-t-title]').forEach(e => e.setAttribute('title', L[e.dataset.tTitle]));
+  $('lang-label').textContent = L.langLabel;
+  $('lang-btn').lang = lang === 'en' ? 'uz' : 'en';
+  $('end-date').textContent = fmtDay(D('1889-05-15'));
+  localiseData();
+  labelTicks();
+  CHAPTERS.forEach((c, i) => { dotBtns[i].setAttribute('aria-label', tr('chapterN', { n: i + 1, title: c.title })); dotBtns[i].title = c.title; });
+  setPlaying(playing);
+  $('c-pause').textContent = tr(tour.paused ? 'resume' : 'pause');
+  if (tour.active && tour.ch >= 0) renderCaption(CHAPTERS[tour.ch], tour.ch);
+  shown = -1; shownPhoto = -1; lastDay = -1;
+  syncThemeBtn();
+  $('share-note').textContent = '';
+}
+
+/* ---------- toolbar: language and theme ---------- */
+const themeBtn = $('theme-btn');
+const isDark = () => (document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
+function syncThemeBtn() {
+  themeBtn.setAttribute('aria-pressed', String(isDark()));
+  themeBtn.setAttribute('aria-label', tr(isDark() ? 'themeToLight' : 'themeToDark'));
+}
+themeBtn.addEventListener('click', () => {
+  const next = isDark() ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  store.set('eiffel-theme', next);
+  syncThemeBtn();
+});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeBtn);
+$('lang-btn').addEventListener('click', () => applyLang(lang === 'en' ? 'uz' : 'en'));
+
+/* ---------- tour: chapter dots, back, share ---------- */
+const dotsEl = $('c-dots');
+const dotBtns = CHAPTERS.map((c, i) => {
+  const li = document.createElement('li'), b = document.createElement('button');
+  b.type = 'button'; b.className = 'dot';
+  b.addEventListener('click', () => gotoChapter(i));
+  li.appendChild(b); dotsEl.appendChild(li);
+  return b;
+});
+function markDots(i) { dotBtns.forEach((b, j) => { b.classList.toggle('done', j < i); if (j === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }); }
+// Jump to chapter i: start it from the state the previous chapter ended in, so the replay of that chapter is the normal one.
+function gotoChapter(i) {
+  if (!tour.active) return;
+  i = Math.max(0, Math.min(CHAPTERS.length - 1, i));
+  const before = CHAPTERS[i - 1];
+  camAnim = null;
+  t = before ? before.t : END;
+  jumpTo(before ? before.cam : 'hero');
+  tour.ch = i - 1;
+  nextChapter();
+}
+$('c-prev').addEventListener('click', () => gotoChapter(tour.ch - 1));
+const shareUrl = () => (/(^|\.)github\.io$|^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.origin + location.pathname : 'https://menarzullayev.github.io/eiffel-1887/');
+$('share').addEventListener('click', async () => {
+  const url = shareUrl(), note = $('share-note');
+  try {
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ title: tr('shareTitle'), text: tr('shareText'), url }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); note.textContent = tr('linkCopied'); } catch { note.textContent = tr('shareFail', { url }); }
+});
+
+/* ---------- opening time-lapse (the hook) ----------
+   Behind the intro card the tower grows from the foundations to the flag in about 9 s. The keys give the foundations
+   and the quiet first winter little time, so the tower is visibly rising from the first second. */
+const LAPSE = [[0, START], [0.1, METAL_START], [0.24, D('1887-12-12')], [0.4, D('1888-03-20')], [0.66, D('1888-12-26')], [0.86, DONE], [1, END]];
+const intro = { on: false, t0: 0, dur: 9000 };
+function startIntroLapse() {
+  if (reduceMotion) { intro.on = false; t = END; return; }
+  intro.on = true; intro.t0 = performance.now(); t = START;
+}
+function stepIntro(now) {
+  if (!intro.on) return;
+  if (tour.active || mode !== 'museum') { intro.on = false; return; }
+  const u = clamp01((now - intro.t0) / intro.dur);
+  let k = 1;
+  while (k < LAPSE.length - 1 && u > LAPSE[k][0]) k++;
+  const [ua, ta] = LAPSE[k - 1], [ub, tb] = LAPSE[k];
+  t = lerp(ta, tb, clamp01((u - ua) / (ub - ua)));
+  if (u >= 1) { t = END; intro.on = false; }
+}
+
+/* ---------- lite mode ----------
+   If frames stay slow even at the lowest resolution, drop shadows and the blur behind the cards. */
+let lite = false;
+function enterLite() {
+  if (lite) return;
+  lite = true;
+  document.documentElement.dataset.lite = '1';
+  sun.castShadow = false;
+  renderer.shadowMap.enabled = false;
+  scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); });
+}
+
+applyLang(lang);
 layout();
 const hash = location.hash.slice(1);
 if (hash === 'research') setMode('research'); else { setMode('museum'); if (hash === 'autoplay') setTimeout(startTour, 400); }

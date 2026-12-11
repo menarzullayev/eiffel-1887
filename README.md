@@ -1,15 +1,19 @@
 # Eiffel Tower construction, 1887–1889
 
 An interactive Three.js exhibit of how the Eiffel Tower was built, from the first foundation
-digs on 26 January 1887 to the lifts entering service in May 1889. The page is in Uzbek.
+digs on 26 January 1887 to the lifts entering service in May 1889. The page is in English with an
+Uzbek toggle (`?lang=uz` in the URL, or the button at the top right); the choice and the light/dark
+theme are remembered.
 
 **Live page:** <https://menarzullayev.github.io/eiffel-1887/>
 
-The page opens as a museum piece. **Ko‘rgazmani boshlash** plays a guided tour in 10 chapters:
+The page opens with a time-lapse: behind the title card the tower grows from the foundations to the
+flag in about 9 seconds. **Watch it rise** plays a guided tour in 10 chapters (about 2 minutes, no sound):
 the 1887 design drawing, the finished tower taken down to its foundations, then rebuilt stage by
 stage. At each stage the camera goes to where a period photographer stood, the dated print appears
-framed, then fades to reveal the model in the same place. **Tadqiqot rejimi** (or `#research` in the
-URL) opens the research view with the full timeline, all photographs and the overlay controls.
+framed, then fades to reveal the model in the same place. The tour has a chapter progress bar, Back,
+Pause, Next and Skip, and an end card with Replay and Share. **Explore the evidence** (or `#research`
+in the URL) opens the research view with the full timeline, all photographs and the overlay controls.
 
 - **Geometry from the 1887 drawing.** The silhouette, leg widths and arches are traced on the
   general elevation annexed to the 8 January 1887 contract (Archives nationales).
@@ -40,7 +44,7 @@ python -m http.server 8000
 Then open <http://localhost:8000>. Three.js 0.160.0 and the fonts load from public CDNs, so the
 page needs an internet connection.
 
-Controls: drag to orbit, wheel to zoom. Tour: `Esc` leaves it. Research view: `Space`
+Controls: drag to orbit, wheel to zoom. Tour: `←` `→` change chapter, `Space` pauses, `Esc` leaves it. Research view: `Space`
 play/pause, `←` `→` milestones, `F` photographer's viewpoint. `#autoplay` in the URL starts the
 tour on load.
 
