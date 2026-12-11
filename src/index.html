@@ -262,6 +262,14 @@ html[data-motion="full"] .btn:active, html[data-motion="full"] .tbtn:active { tr
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes swap { from { opacity: 0; transform: translateY(6px); } }
 .tbtn:disabled { opacity: .5; cursor: default; }
+.ridebar { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 12; display: flex; align-items: center; gap: 10px; padding: 0 0 0 0; border: 1px solid var(--rule); border-radius: 2px; background: var(--surface); backdrop-filter: blur(6px); max-width: calc(100% - 32px); }
+.ridebar[hidden] { display: none; }
+.ridebar .tbtn { border: 0; backdrop-filter: none; min-width: 64px; }
+.ridebar .tbtn:first-child { border-right: 1px solid var(--rule); }
+.ridebar .tbtn:last-child { border-left: 1px solid var(--rule); }
+.ridebar .bscrub { width: min(320px, 40vw); }
+.ridebar .bdate { min-width: 52px; text-align: right; }
+html[data-motion="full"] .ridebar:not([hidden]) { animation: rise .5s cubic-bezier(.2, .7, .2, 1) both; }
 /* level chips in the exhibit's free view: buttons that fly the camera to a level */
 .app.museum.free .tags { display: block; }
 .app.museum.free .tag { pointer-events: auto; cursor: pointer; opacity: .92; }
@@ -272,7 +280,9 @@ html[data-motion="full"] .btn:active, html[data-motion="full"] .tbtn:active { tr
   .app.research.compare .plate { top: 62px; }
 }
 @media (max-width: 760px) {
-  #motion-btn span { display: none; }
+  #motion-btn span, .ridebtn span { display: none; }
+  .ridebar { bottom: 14px; }
+  .ridebar .bdate { display: block; min-width: 40px; }
   .buildbar { top: 56px; right: max(16px, env(safe-area-inset-right, 0px)); max-width: none; }
   .bscrub { flex: 1; width: auto; }
   .bdate { display: none; }
@@ -311,6 +321,15 @@ html[data-motion="full"] .btn:active, html[data-motion="full"] .tbtn:active { tr
     </button>
     <input class="bscrub" id="build-scrub" type="range" min="0" max="851" step="1" value="851" data-t-aria="buildDateAria">
     <time class="bdate" id="build-date">26 May 1889</time>
+    <button class="tbtn ridebtn" id="ride-btn" type="button" data-t-aria="rideUpAria" data-t-title="rideUpAria">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 14 8 2l5 12M5.2 9h5.6"/></svg><span data-t="rideUp">Ride up</span>
+    </button>
+  </div>
+  <div class="ridebar" id="ridebar" hidden>
+    <button class="tbtn" id="ride-pause" type="button" aria-pressed="false"><span id="ride-pause-label">Pause</span></button>
+    <input class="bscrub" id="ride-scrub" type="range" min="0" max="1000" step="1" value="0" data-t-aria="rideAria">
+    <output class="bdate" id="ride-h">0 m</output>
+    <button class="tbtn" id="ride-exit" type="button" data-t="rideExit">Exit</button>
   </div>
   <section class="stage" id="stage" data-t-aria="stageAria">
     <canvas id="scene"></canvas>
@@ -497,6 +516,7 @@ const UI = {
     drawing: 'Drawing', photograph: 'Photograph',
     level1: '1st level', level2: '2nd level', level3: '3rd level', summit: 'Summit',
     flyTo: 'Fly the camera to the {level}',
+    rideUp: 'Ride up', rideUpAria: 'Ride up the tower along the lift rails', rideAria: 'Height of the ride', rideExit: 'Exit', rideH: '{h} m',
     motion: 'Motion', motionAria: 'Decorative motion', motionTitle: 'Parallax, camera sway, sparks and transitions: on or off', motionSystem: 'Reduced motion is on in your system settings',
     build: 'Build', buildAria: 'Build mode: drag the model up or down to change the date', buildTitle: 'Drag the model up or down to build or unbuild it', buildDateAria: 'Date shown on the model',
   },
@@ -541,6 +561,7 @@ const UI = {
     drawing: 'Chizma', photograph: 'Surat',
     level1: '1-qavat', level2: '2-qavat', level3: '3-qavat', summit: 'Cho‘qqi',
     flyTo: 'Kamerani {level} ga uchirish',
+    rideUp: 'Ko‘tarilish', rideUpAria: 'Minoraga lift relslari bo‘ylab ko‘tarilish', rideAria: 'Ko‘tarilish balandligi', rideExit: 'Chiqish', rideH: '{h} m',
     motion: 'Harakat', motionAria: 'Bezak harakat', motionTitle: 'Parallaks, kamera tebranishi, uchqunlar va o‘tishlar: yoqish yoki o‘chirish', motionSystem: 'Tizim sozlamasida harakat kamaytirilgan',
     build: 'Qurish', buildAria: 'Qurish rejimi: sanani o‘zgartirish uchun modelni tepaga yoki pastga sudrang', buildTitle: 'Modelni tepaga yoki pastga sudrab quring yoki yeching', buildDateAria: 'Modeldagi sana',
   },
@@ -1274,7 +1295,7 @@ function updateView() {
   let ox = 0, oy = 0, k = 1;
   if (wideMQ.matches) {
     if (mode === 'research') { const panel = compareOn ? plateEl : dossier; ox = Math.min((panel.offsetWidth + 24) / 2, w * 0.22); oy = 34; }
-    else ox = -Math.min(180, w * 0.11);
+    else ox = ride.on ? 0 : -Math.min(180, w * 0.11);
   } else if (mode === 'museum') {
     phoneBand(h);
     k = band.k;
@@ -1620,6 +1641,7 @@ function setMuseumControls(free) {
   controls.autoRotate = mode === 'museum' && free && motionFull && !tour.active;
 }
 function startTour() {
+  stopRide(true);
   if (mode !== 'museum') setMode('museum');
   setBuild(false);
   tour.active = true; tour.paused = false; tour.done = false; tour.ch = -1;
@@ -1725,6 +1747,7 @@ function setMode(m) {
   scene.fog.far = m === 'museum' ? 1900 : 2600;
   overlayState.photo = null; overlayState.opacity = 0;
   museumEls.mplate.classList.remove('on');
+  stopRide(true);
   setBuild(false);
   if (m === 'research') {
     tour.active = false; tour.paused = false; tour.phase = '';
@@ -1750,6 +1773,12 @@ document.addEventListener('keydown', e => {
   if (!lightbox.hidden) { if (e.key === 'Escape') closeLightbox(); return; }
   if (mode === 'museum') {
     const tag = (e.target.tagName || '').toLowerCase();
+    if (ride.on) {
+      if (e.key === 'Escape') { e.preventDefault(); stopRide(); }
+      else if (e.key === ' ' && tag !== 'button') { e.preventDefault(); $('ride-pause').click(); }
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); ride.auto = false; ride.u = clamp01(ride.u + (e.key === 'ArrowUp' ? 0.02 : -0.02)); }
+      return;
+    }
     if (!tour.active) {
       if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && tag !== 'input') { e.preventDefault(); stepMilestone(e.key === 'ArrowRight' ? 1 : -1); }
       return;
@@ -1892,6 +1921,7 @@ function frame(now) {
   }
   stepIntro(now);
   stepTour(now);
+  stepRide(dt);
   if (mode === 'research') {
     const p = compareOn ? PHOTOS[shownPhoto] : null;
     overlayState.photo = p && p.cam ? p : null;
@@ -1920,7 +1950,7 @@ function frame(now) {
 window.__eiffel = {
   startTour,
   state: () => ({ mode, chapter: tour.active ? CHAPTERS[tour.ch].id : null, finished: tour.done, phase: tour.phase, paused: tour.paused,
-    lang, lite, motion: motionFull, build: buildMode, cam: rig.cam, target: controls.target.toArray().map(Math.round), date: new Date(t).toISOString().slice(0, 10), height: t >= DONE ? POLE : heightAt(t), camMoving: !!camAnim }),
+    lang, lite, ride: ride.on, rideU: +ride.u.toFixed(3), motion: motionFull, build: buildMode, cam: rig.cam, target: controls.target.toArray().map(Math.round), date: new Date(t).toISOString().slice(0, 10), height: t >= DONE ? POLE : heightAt(t), camMoving: !!camAnim }),
   // a world point → page pixels through the live camera (view offsets included)
   project: (x, y, z) => { v3.set(x, y, z).project(camera); const r = canvas.getBoundingClientRect(); return { x: r.left + (v3.x + 1) / 2 * r.width, y: r.top + (1 - v3.y) / 2 * r.height }; },
   info: () => ({ ...renderer.info.render, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, pixelRatio: renderer.getPixelRatio() }),
@@ -1929,6 +1959,7 @@ window.__eiffel = {
   setDate: iso => { t = D(iso); },
   setLang: applyLang,
   scrubDays: d => scrubDays(d),
+  rideH: u => rideH(u),
   replayIntro: () => showIntro(),
 };
 
@@ -2131,12 +2162,12 @@ $('share').addEventListener('click', async () => {
 });
 
 /* ---------- free camera: pan limits and fly to a level ---------- */
-const freeView = () => mode === 'museum' && !tour.active;
+const freeView = () => mode === 'museum' && !tour.active && !ride.on;
 const PAN_MIN = new THREE.Vector3(-140, 0, -140), PAN_MAX = new THREE.Vector3(140, 330, 140);
 const panFix = new THREE.Vector3();
 // keep the orbit centre inside the exhibit; the camera moves with it so the view does not jump
 function clampPan() {
-  if (mode !== 'museum' || camAnim) return;
+  if (mode !== 'museum' || camAnim || ride.on) return;
   panFix.copy(controls.target).clamp(PAN_MIN, PAN_MAX).sub(controls.target);
   if (panFix.lengthSq() > 0) { controls.target.add(panFix); camera.position.add(panFix); }
 }
@@ -2183,6 +2214,65 @@ function parallaxOn(time, dt) {
   return true;
 }
 
+/* ---------- ride up the tower ----------
+   The camera climbs along the outside of the tower, turning once around it, with soft stops at the three levels and
+   a look out over the city at the top.
+   It plays by itself (unless motion is off) and can be paused, dragged or set with the slider. Esc or Exit ends it. */
+const RIDE_SECONDS = 28;
+const RIDE_KEYS = [[0, 0], [0.18, L1], [0.23, L1], [0.40, L2], [0.45, L2], [0.80, L3], [0.85, L3], [1, TOP + 6]];
+const ride = { on: false, u: 0, auto: false };
+function rideH(u) {
+  let k = 1;
+  while (k < RIDE_KEYS.length - 1 && u > RIDE_KEYS[k][0]) k++;
+  const [ua, ha] = RIDE_KEYS[k - 1], [ub, hb] = RIDE_KEYS[k];
+  return lerp(ha, hb, easeIO(clamp01((u - ua) / (ub - ua))));
+}
+const rideScrub = $('ride-scrub'), rideOut = $('ride-h'), ridePause = $('ride-pause'), rideBar = $('ridebar');
+function syncRide(h) {
+  if (document.activeElement !== rideScrub) rideScrub.value = String(Math.round(ride.u * 1000));
+  rideOut.textContent = tr('rideH', { h: Math.round(h) });
+  ridePause.setAttribute('aria-pressed', String(!ride.auto));
+  $('ride-pause-label').textContent = tr(ride.auto ? 'pause' : 'play');
+}
+function startRide() {
+  if (!freeView()) return;
+  setBuild(false);
+  intro.on = false; t = END; camAnim = null; rig.level = 0;
+  ride.on = true; ride.u = 0; ride.auto = motionFull;
+  controls.enabled = false; controls.autoRotate = false;
+  controls.minDistance = 5; controls.maxDistance = 2000; controls.minPolarAngle = 0; controls.maxPolarAngle = Math.PI;
+  camera.fov = 55;
+  showOnly(null);
+  rideBar.hidden = false;
+  syncRide(0);
+  ridePause.focus({ preventScroll: true });
+}
+function stopRide(quiet) {
+  if (!ride.on) return;
+  ride.on = false;
+  rideBar.hidden = true;
+  if (quiet) return;
+  flyTo('hero', 1600);
+  setMuseumControls(true);
+  showOnly(museumEls.intro);
+  keepFocus($('explore'));
+  $('ride-btn').focus({ preventScroll: true });
+}
+function stepRide(dt) {
+  if (!ride.on) return;
+  if (ride.auto) { ride.u = Math.min(1, ride.u + dt / RIDE_SECONDS); if (ride.u >= 1) ride.auto = false; }
+  const h = rideH(ride.u), a = -Math.PI / 2 + ride.u * Math.PI * 2, r = hw(h) + 34;
+  camera.position.set(Math.cos(a) * r, h + 4, Math.sin(a) * r);
+  // near the top the view turns from the tower axis out to the city: the panorama
+  const w = smooth(0.8, 1, ride.u);
+  controls.target.set(Math.cos(a) * 900 * w, lerp(h + 14, h - 170, w), Math.sin(a) * 900 * w);
+  syncRide(h);
+}
+$('ride-btn').addEventListener('click', startRide);
+$('ride-exit').addEventListener('click', () => stopRide());
+ridePause.addEventListener('click', () => { if (ride.auto) ride.auto = false; else { if (ride.u >= 1) ride.u = 0; ride.auto = true; } });
+rideScrub.addEventListener('input', () => { ride.auto = false; ride.u = Number(rideScrub.value) / 1000; });
+
 /* ---------- build the tower by hand (exhibit free view) ----------
    A slim slider sets the date; the Build button makes vertical drags on the model change the date instead of the camera. */
 const buildBtn = $('build-btn'), buildScrub = $('build-scrub'), buildDate = $('build-date');
@@ -2204,8 +2294,13 @@ function setBuild(on) {
 }
 buildBtn.addEventListener('click', () => setBuild(!buildMode));
 buildScrub.addEventListener('input', () => { intro.on = false; t = START + Number(buildScrub.value) * DAY; });
-canvas.addEventListener('pointerdown', e => { if (buildMode) { buildDrag = e.clientY; canvas.setPointerCapture(e.pointerId); } });
-canvas.addEventListener('pointermove', e => { if (buildDrag === null) return; scrubDays(-(e.clientY - buildDrag) * TOTAL_DAYS / Math.max(240, canvas.clientHeight * 0.8)); buildDrag = e.clientY; });
+canvas.addEventListener('pointerdown', e => { if (buildMode || ride.on) { buildDrag = e.clientY; canvas.setPointerCapture(e.pointerId); } });
+canvas.addEventListener('pointermove', e => {
+  if (buildDrag === null) return;
+  const dy = e.clientY - buildDrag;
+  buildDrag = e.clientY;
+  if (ride.on) { ride.auto = false; ride.u = clamp01(ride.u - dy / Math.max(240, canvas.clientHeight * 0.9)); } else scrubDays(-dy * TOTAL_DAYS / Math.max(240, canvas.clientHeight * 0.8));
+});
 for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, () => { buildDrag = null; });
 // keep the slider and the date in step with the model (the time-lapse and the tour move it too)
 function syncBuild() {
