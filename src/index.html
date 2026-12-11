@@ -171,7 +171,8 @@ h1 { margin: 0; font: 700 26px/1.15 var(--font-display); text-wrap: balance; }
 .mplate figcaption { font: 400 11.5px/1.45 var(--font-mono); color: #5d5246; text-align: center; }
 @media (min-width: 761px) {
   /* keep the print clear of the wall label on the left */
-  .mplate { left: auto; right: max(6vw, 40px); transform: translateY(-50%); max-width: min(560px, calc(100vw - 560px)); }
+  /* border-box: the mount's padding counts, so the print stays right of the label (32 px margin + 514 px outer width) plus a 30 px gap */
+  .mplate { left: auto; right: max(6vw, 40px); transform: translateY(-50%); box-sizing: border-box; max-width: min(560px, calc(100vw - 576px - max(6vw, 40px))); }
 }
 /* a backing keeps the small credits readable over trees and shadows */
 .credits { position: absolute; right: max(24px, env(safe-area-inset-right, 0px)); bottom: 12px; margin: 0; max-width: 46ch; padding: 3px 8px; border-radius: 2px; background: color-mix(in srgb, var(--bg) 84%, transparent); font: 400 10.5px/1.45 var(--font-mono); color: var(--muted); text-align: right; }
