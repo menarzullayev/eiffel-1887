@@ -156,6 +156,66 @@ if (process.argv.includes('--self-test')) {
     expect(p.errors.length === 0, `free camera: no page errors (${p.errors.join(' | ')})`);
     await p.context().close();
   }
+  // motion: off under reduced-motion systems; the Motion button; parallax and sway move the view only when on
+  {
+    const r = await open(SIZES[0], '', 'reduce');
+    expect((await state(r)).motion === false && await r.evaluate(() => document.documentElement.dataset.motion) === 'reduced', 'reduced-motion systems start with decorative motion off');
+    expect(await r.locator('#motion-btn').isDisabled(), 'the Motion button is disabled when the system asks for reduced motion');
+    await r.context().close();
+    const p = await open(SIZES[0], '', 'no-preference');
+    expect((await state(p)).motion === true, 'decorative motion is on by default');
+    await p.waitForFunction(() => window.__eiffel.state().date === '1889-05-26', null, { timeout: 20000 });
+    const spot = () => p.evaluate(() => { const q = window.__eiffel.project(60, 0, 60); return [q.x, q.y]; });
+    const moved = async ms => { const a = await spot(); await p.waitForTimeout(ms); const b = await spot(); return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+    await p.mouse.move(200, 200);
+    await p.waitForTimeout(600);
+    await p.mouse.move(1200, 600);
+    const shift = await moved(1500);
+    expect(shift > 0.5, `parallax and sway move the view when motion is on (${shift.toFixed(2)} px)`);
+    await p.click('#motion-btn');
+    expect((await state(p)).motion === false && await p.getAttribute('#motion-btn', 'aria-pressed') === 'false', 'the Motion button turns decorative motion off');
+    await p.waitForTimeout(300);
+    const still = await moved(1200);
+    expect(still < 0.5, `the view stays still when motion is off (${still.toFixed(2)} px)`);
+    await p.reload();
+    await p.waitForFunction(() => document.documentElement.dataset.ready === '1');
+    expect((await state(p)).motion === false, 'the Motion choice is remembered after a reload');
+    await p.click('#motion-btn');
+    expect((await state(p)).motion === true, 'the Motion button turns it back on');
+    await p.click('#explore');
+    await p.waitForFunction(() => window.__eiffel.state().chapter === 'design', null, { timeout: 8000 });
+    expect(await p.evaluate(() => document.getElementById('c-title').classList.contains('swap')), 'chapter text fades in when motion is on');
+    expect(p.errors.length === 0, `motion: no page errors (${p.errors.join(' | ')})`);
+    await p.context().close();
+  }
+  // build slider and Build mode (desktop, reduced motion)
+  {
+    const p = await open(SIZES[0], '', 'reduce');
+    await settle(p, 1200);
+    expect(await p.locator('#buildbar').isVisible(), 'the build bar is visible in the exhibit free view');
+    await p.focus('#build-scrub');
+    await p.keyboard.press('Home');
+    expect((await state(p)).date === '1887-01-26' && (await state(p)).height === 0, 'slider Home goes to the first day, no tower');
+    await p.keyboard.press('End');
+    expect((await state(p)).date === '1889-05-26', 'slider End goes to the last day');
+    await p.keyboard.press('Home');
+    await p.click('#build-btn');
+    expect((await state(p)).build === true && await p.getAttribute('#build-btn', 'aria-pressed') === 'true', 'Build button turns Build mode on');
+    const d0 = (await state(p)).height;
+    await p.mouse.move(700, 600); await p.mouse.down(); await p.mouse.move(700, 250, { steps: 14 }); await p.mouse.up();
+    const d1 = (await state(p)).height;
+    expect(d1 > d0 + 20, `dragging up builds the tower (${d0} m -> ${d1} m)`);
+    await p.mouse.move(700, 250); await p.mouse.down(); await p.mouse.move(700, 600, { steps: 14 }); await p.mouse.up();
+    const d2 = (await state(p)).height;
+    expect(d2 < d1, `dragging down unbuilds it (${d1} m -> ${d2} m)`);
+    await p.click('#build-btn');
+    expect((await state(p)).build === false, 'Build button turns Build mode off');
+    await p.click('#build-btn');
+    await p.click('#explore');
+    expect((await state(p)).build === false && !(await p.locator('#buildbar').isVisible()), 'starting the tour turns Build mode off and hides the bar');
+    expect(p.errors.length === 0, `build slider: no page errors (${p.errors.join(' | ')})`);
+    await p.context().close();
+  }
   // opening time-lapse, language, theme, chapter dots, back, share (desktop, normal motion)
   {
     const p = await open(SIZES[0], '', 'no-preference');

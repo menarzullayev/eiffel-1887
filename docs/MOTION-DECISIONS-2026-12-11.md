@@ -15,3 +15,12 @@ Owner decisions from the interactive discussion. Nothing is built yet. Each item
 - All checks (`node tools/check.mjs`) stay green; every new control gets a check and a negative case where it validates input.
 - Everything animated respects `prefers-reduced-motion`; lite mode keeps working.
 - Not decided: sound, WebXR/AR, before/after "curtain" slider (deferred).
+
+## Release 1 notes (built 2026-12-11)
+- A + B shipped in PR #7. Found and fixed on the way: the full-screen exhibit layer swallowed pointer events, so dragging never
+  orbited the model in the intro and end views. It was there in the first published versions too.
+- F: slim date slider (keys ← → step milestones) and a Build mode where vertical drags change the date, in the exhibit free view.
+- G: parallax from the pointer, idle camera sway, bigger and longer-lived rivet sparks, card and caption transitions; the Motion
+  button saves its choice; reduced-motion systems and lite mode switch it off. Parallax is off in the tour (prints stay registered).
+- Checks: 288 passed (was 215). `perf.mjs --low`: 41.5 fps in the tour (was 44), 14.4 fps while the intro runs (was 17.3).
+- Still to do: C (ride up the tower), D (walk), E (gyroscope).
