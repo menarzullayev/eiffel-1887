@@ -270,6 +270,14 @@ html[data-motion="full"] .btn:active, html[data-motion="full"] .tbtn:active { tr
 .ridebar .bscrub { width: min(320px, 40vw); }
 .ridebar .bdate { min-width: 52px; text-align: right; }
 html[data-motion="full"] .ridebar:not([hidden]) { animation: rise .5s cubic-bezier(.2, .7, .2, 1) both; }
+.walkbar { gap: 0; }
+.walkhint { margin: 0; padding: 0 12px; font: 400 11.5px/1.4 var(--font-mono); color: var(--muted); max-width: 52ch; }
+.walkbar .tbtn { border-left: 1px solid var(--rule); }
+.walknote { position: absolute; left: 50%; bottom: 66px; transform: translateX(-50%); z-index: 12; padding: 3px 8px; background: var(--surface); }
+.walknote:empty { display: none; }
+.stick { position: absolute; left: max(24px, env(safe-area-inset-left, 0px)); bottom: 84px; z-index: 12; width: 120px; height: 120px; border: 1px solid var(--rule); border-radius: 50%; background: var(--surface); touch-action: none; }
+.stick[hidden] { display: none; }
+.stick i { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: var(--iron); opacity: .85; transform: translate(var(--kx, 0px), var(--ky, 0px)); }
 /* level chips in the exhibit's free view: buttons that fly the camera to a level */
 .app.museum.free .tags { display: block; }
 .app.museum.free .tag { pointer-events: auto; cursor: pointer; opacity: .92; }
@@ -281,6 +289,8 @@ html[data-motion="full"] .ridebar:not([hidden]) { animation: rise .5s cubic-bezi
 }
 @media (max-width: 760px) {
   #motion-btn span, .ridebtn span { display: none; }
+  .walkhint { display: none; }
+  .stick { bottom: 76px; }
   .ridebar { bottom: 14px; }
   .ridebar .bdate { display: block; min-width: 40px; }
   .buildbar { top: 56px; right: max(16px, env(safe-area-inset-right, 0px)); max-width: none; }
@@ -324,7 +334,17 @@ html[data-motion="full"] .ridebar:not([hidden]) { animation: rise .5s cubic-bezi
     <button class="tbtn ridebtn" id="ride-btn" type="button" data-t-aria="rideUpAria" data-t-title="rideUpAria">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 14 8 2l5 12M5.2 9h5.6"/></svg><span data-t="rideUp">Ride up</span>
     </button>
+    <button class="tbtn ridebtn" id="walk-btn" type="button" data-t-aria="walkAria" data-t-title="walkAria">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="3" r="1.6"/><path d="M8 5v5M8 7 5 9M8 7l3 2M8 10l-2.5 4M8 10l2.5 4"/></svg><span data-t="walk">Walk</span>
+    </button>
   </div>
+  <div class="ridebar walkbar" id="walkbar" hidden>
+    <p class="walkhint" id="walk-hint"></p>
+    <button class="tbtn" id="gyro-btn" type="button" aria-pressed="false" hidden data-t-aria="gyroAria"><span data-t="gyro">Look with phone</span></button>
+    <button class="tbtn" id="walk-exit" type="button" data-t="walkExit">Exit</button>
+  </div>
+  <div class="stick" id="stick" hidden aria-hidden="true"><i id="stick-knob"></i></div>
+  <p class="note-line walknote" id="walk-note" aria-live="polite"></p>
   <div class="ridebar" id="ridebar" hidden>
     <button class="tbtn" id="ride-pause" type="button" aria-pressed="false"><span id="ride-pause-label">Pause</span></button>
     <input class="bscrub" id="ride-scrub" type="range" min="0" max="1000" step="1" value="0" data-t-aria="rideAria">
@@ -516,6 +536,7 @@ const UI = {
     drawing: 'Drawing', photograph: 'Photograph',
     level1: '1st level', level2: '2nd level', level3: '3rd level', summit: 'Summit',
     flyTo: 'Fly the camera to the {level}',
+    walk: 'Walk', walkAria: 'Walk on the ground around the tower', walkExit: 'Exit', walkHintKeys: 'W A S D or arrows: move · Shift: run · drag: look · Esc: exit', walkHintTouch: 'Left thumb: move · drag the screen: look', gyro: 'Look with phone', gyroAria: 'Look around by turning the phone', gyroNone: 'No motion sensor found on this device', gyroDenied: 'Motion sensor permission was not given',
     rideUp: 'Ride up', rideUpAria: 'Ride up the tower along the lift rails', rideAria: 'Height of the ride', rideExit: 'Exit', rideH: '{h} m',
     motion: 'Motion', motionAria: 'Decorative motion', motionTitle: 'Parallax, camera sway, sparks and transitions: on or off', motionSystem: 'Reduced motion is on in your system settings',
     build: 'Build', buildAria: 'Build mode: drag the model up or down to change the date', buildTitle: 'Drag the model up or down to build or unbuild it', buildDateAria: 'Date shown on the model',
@@ -561,6 +582,7 @@ const UI = {
     drawing: 'Chizma', photograph: 'Surat',
     level1: '1-qavat', level2: '2-qavat', level3: '3-qavat', summit: 'Cho‘qqi',
     flyTo: 'Kamerani {level} ga uchirish',
+    walk: 'Yurish', walkAria: 'Minora atrofida yerdan yurish', walkExit: 'Chiqish', walkHintKeys: 'W A S D yoki strelkalar: yurish · Shift: yugurish · sudrash: qarash · Esc: chiqish', walkHintTouch: 'Chap bosh barmoq: yurish · ekranni sudrash: qarash', gyro: 'Telefon bilan qarash', gyroAria: 'Telefonni burib atrofga qarash', gyroNone: 'Bu qurilmada harakat sensori topilmadi', gyroDenied: 'Harakat sensoriga ruxsat berilmadi',
     rideUp: 'Ko‘tarilish', rideUpAria: 'Minoraga lift relslari bo‘ylab ko‘tarilish', rideAria: 'Ko‘tarilish balandligi', rideExit: 'Chiqish', rideH: '{h} m',
     motion: 'Harakat', motionAria: 'Bezak harakat', motionTitle: 'Parallaks, kamera tebranishi, uchqunlar va o‘tishlar: yoqish yoki o‘chirish', motionSystem: 'Tizim sozlamasida harakat kamaytirilgan',
     build: 'Qurish', buildAria: 'Qurish rejimi: sanani o‘zgartirish uchun modelni tepaga yoki pastga sudrang', buildTitle: 'Modelni tepaga yoki pastga sudrab quring yoki yeching', buildDateAria: 'Modeldagi sana',
@@ -1295,7 +1317,7 @@ function updateView() {
   let ox = 0, oy = 0, k = 1;
   if (wideMQ.matches) {
     if (mode === 'research') { const panel = compareOn ? plateEl : dossier; ox = Math.min((panel.offsetWidth + 24) / 2, w * 0.22); oy = 34; }
-    else ox = ride.on ? 0 : -Math.min(180, w * 0.11);
+    else ox = ride.on || walk.on ? 0 : -Math.min(180, w * 0.11);
   } else if (mode === 'museum') {
     phoneBand(h);
     k = band.k;
@@ -1642,6 +1664,7 @@ function setMuseumControls(free) {
 }
 function startTour() {
   stopRide(true);
+  stopWalk(true);
   if (mode !== 'museum') setMode('museum');
   setBuild(false);
   tour.active = true; tour.paused = false; tour.done = false; tour.ch = -1;
@@ -1748,6 +1771,7 @@ function setMode(m) {
   overlayState.photo = null; overlayState.opacity = 0;
   museumEls.mplate.classList.remove('on');
   stopRide(true);
+  stopWalk(true);
   setBuild(false);
   if (m === 'research') {
     tour.active = false; tour.paused = false; tour.phase = '';
@@ -1773,6 +1797,7 @@ document.addEventListener('keydown', e => {
   if (!lightbox.hidden) { if (e.key === 'Escape') closeLightbox(); return; }
   if (mode === 'museum') {
     const tag = (e.target.tagName || '').toLowerCase();
+    if (walk.on) { if (e.key === 'Escape') { e.preventDefault(); stopWalk(); } return; }
     if (ride.on) {
       if (e.key === 'Escape') { e.preventDefault(); stopRide(); }
       else if (e.key === ' ' && tag !== 'button') { e.preventDefault(); $('ride-pause').click(); }
@@ -1922,6 +1947,7 @@ function frame(now) {
   stepIntro(now);
   stepTour(now);
   stepRide(dt);
+  stepWalk(dt);
   if (mode === 'research') {
     const p = compareOn ? PHOTOS[shownPhoto] : null;
     overlayState.photo = p && p.cam ? p : null;
@@ -1950,7 +1976,7 @@ function frame(now) {
 window.__eiffel = {
   startTour,
   state: () => ({ mode, chapter: tour.active ? CHAPTERS[tour.ch].id : null, finished: tour.done, phase: tour.phase, paused: tour.paused,
-    lang, lite, ride: ride.on, rideU: +ride.u.toFixed(3), motion: motionFull, build: buildMode, cam: rig.cam, target: controls.target.toArray().map(Math.round), date: new Date(t).toISOString().slice(0, 10), height: t >= DONE ? POLE : heightAt(t), camMoving: !!camAnim }),
+    lang, lite, walk: walk.on, pos: [Math.round(walk.x * 10) / 10, Math.round(walk.z * 10) / 10], yaw: +walk.yaw.toFixed(3), pitch: +walk.pitch.toFixed(3), gyro: walk.gyro, ride: ride.on, rideU: +ride.u.toFixed(3), motion: motionFull, build: buildMode, cam: rig.cam, target: controls.target.toArray().map(Math.round), date: new Date(t).toISOString().slice(0, 10), height: t >= DONE ? POLE : heightAt(t), camMoving: !!camAnim }),
   // a world point → page pixels through the live camera (view offsets included)
   project: (x, y, z) => { v3.set(x, y, z).project(camera); const r = canvas.getBoundingClientRect(); return { x: r.left + (v3.x + 1) / 2 * r.width, y: r.top + (1 - v3.y) / 2 * r.height }; },
   info: () => ({ ...renderer.info.render, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, pixelRatio: renderer.getPixelRatio() }),
@@ -1960,6 +1986,7 @@ window.__eiffel = {
   setLang: applyLang,
   scrubDays: d => scrubDays(d),
   rideH: u => rideH(u),
+  walkTo: (x, z) => { walk.x = x; walk.z = z; },
   replayIntro: () => showIntro(),
 };
 
@@ -2162,12 +2189,12 @@ $('share').addEventListener('click', async () => {
 });
 
 /* ---------- free camera: pan limits and fly to a level ---------- */
-const freeView = () => mode === 'museum' && !tour.active && !ride.on;
+const freeView = () => mode === 'museum' && !tour.active && !ride.on && !walk.on;
 const PAN_MIN = new THREE.Vector3(-140, 0, -140), PAN_MAX = new THREE.Vector3(140, 330, 140);
 const panFix = new THREE.Vector3();
 // keep the orbit centre inside the exhibit; the camera moves with it so the view does not jump
 function clampPan() {
-  if (mode !== 'museum' || camAnim || ride.on) return;
+  if (mode !== 'museum' || camAnim || ride.on || walk.on) return;
   panFix.copy(controls.target).clamp(PAN_MIN, PAN_MAX).sub(controls.target);
   if (panFix.lengthSq() > 0) { controls.target.add(panFix); camera.position.add(panFix); }
 }
@@ -2213,6 +2240,127 @@ function parallaxOn(time, dt) {
   camera.position.add(par.off);
   return true;
 }
+
+/* ---------- walk on the ground (first person) and look around with the phone ----------
+   WASD or arrows move, Shift runs, dragging looks around; on touch screens a thumb stick moves and the phone's motion
+   sensor can steer the view. The camera is placed by hand and the orbit controls only aim it at a point 10 m ahead.
+   Legs are solid (the four footprints, plus 2 m), and the walk area is limited to the Champ-de-Mars. */
+const walk = { on: false, x: 0, z: -200, yaw: 0, pitch: 0, gyro: false, joy: { x: 0, y: 0 } };
+const WALK_EYE = 1.7, WALK_X = 300, WALK_Z0 = -225, WALK_Z1 = 320;
+const heldKeys = new Set();
+const walkBar = $('walkbar'), stick = $('stick'), walkNote = $('walk-note'), gyroBtn = $('gyro-btn');
+const touchLike = () => matchMedia('(pointer: coarse)').matches;
+function walkCollide() {
+  walk.x = Math.max(-WALK_X, Math.min(WALK_X, walk.x));
+  walk.z = Math.max(WALK_Z0, Math.min(WALK_Z1, walk.z));
+  const lo = innerGap(0) - 2, hi = hw(0) + 2, ax = Math.abs(walk.x), az = Math.abs(walk.z);
+  if (ax > lo && ax < hi && az > lo && az < hi) {
+    // inside a leg footprint: leave by the nearest edge
+    if (Math.min(ax - lo, hi - ax) < Math.min(az - lo, hi - az)) walk.x = Math.sign(walk.x || 1) * (ax - lo < hi - ax ? lo : hi);
+    else walk.z = Math.sign(walk.z || 1) * (az - lo < hi - az ? lo : hi);
+  }
+}
+function stepWalk(dt) {
+  if (!walk.on) return;
+  let f = 0, sd = 0;
+  if (heldKeys.has('w') || heldKeys.has('arrowup')) f += 1;
+  if (heldKeys.has('s') || heldKeys.has('arrowdown')) f -= 1;
+  if (heldKeys.has('d') || heldKeys.has('arrowright')) sd += 1;
+  if (heldKeys.has('a') || heldKeys.has('arrowleft')) sd -= 1;
+  f -= walk.joy.y; sd += walk.joy.x;
+  const len = Math.hypot(f, sd);
+  if (len > 1) { f /= len; sd /= len; }
+  const step = (heldKeys.has('shift') ? 12 : 6) * dt, fx = Math.sin(walk.yaw), fz = Math.cos(walk.yaw);
+  walk.x += (fx * f - fz * sd) * step;
+  walk.z += (fz * f + fx * sd) * step;
+  walkCollide();
+  camera.position.set(walk.x, WALK_EYE, walk.z);
+  const cp = Math.cos(walk.pitch);
+  controls.target.set(walk.x + fx * cp * 10, WALK_EYE + Math.sin(walk.pitch) * 10, walk.z + fz * cp * 10);
+}
+function startWalk() {
+  if (!freeView()) return;
+  setBuild(false);
+  intro.on = false; t = END; camAnim = null; rig.level = 0;
+  walk.on = true; walk.x = 0; walk.z = -200; walk.yaw = 0; walk.pitch = 0; walk.joy.x = walk.joy.y = 0;
+  controls.enabled = false; controls.autoRotate = false;
+  controls.minDistance = 1; controls.maxDistance = 5000; controls.minPolarAngle = 0; controls.maxPolarAngle = Math.PI;
+  camera.fov = 70;
+  showOnly(null);
+  $('walk-hint').textContent = tr(touchLike() ? 'walkHintTouch' : 'walkHintKeys');
+  gyroBtn.hidden = !(touchLike() && 'DeviceOrientationEvent' in window);
+  stick.hidden = !touchLike();
+  walkNote.textContent = '';
+  walkBar.hidden = false;
+  $('walk-exit').focus({ preventScroll: true });
+}
+function stopWalk(quiet) {
+  if (!walk.on) return;
+  stopGyro();
+  walk.on = false;
+  heldKeys.clear();
+  walkBar.hidden = true; stick.hidden = true; walkNote.textContent = '';
+  if (quiet) return;
+  flyTo('hero', 1600);
+  setMuseumControls(true);
+  showOnly(museumEls.intro);
+  keepFocus($('explore'));
+  $('walk-btn').focus({ preventScroll: true });
+}
+$('walk-btn').addEventListener('click', startWalk);
+$('walk-exit').addEventListener('click', () => stopWalk());
+addEventListener('keydown', e => {
+  if (!walk.on || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) { heldKeys.add(k); if (k.startsWith('arrow')) e.preventDefault(); }
+});
+addEventListener('keyup', e => heldKeys.delete(e.key.toLowerCase()));
+addEventListener('blur', () => heldKeys.clear());
+// thumb stick (touch screens)
+let stickId = null;
+function stickMove(e) {
+  const r = stick.getBoundingClientRect(), R = r.width / 2 - 10;
+  let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+  const d = Math.hypot(dx, dy);
+  if (d > R) { dx = dx / d * R; dy = dy / d * R; }
+  walk.joy.x = dx / R; walk.joy.y = dy / R;
+  stick.style.setProperty('--kx', `${dx}px`); stick.style.setProperty('--ky', `${dy}px`);
+}
+function stickEnd(e) { if (stickId !== null && e.pointerId !== stickId) return; stickId = null; walk.joy.x = walk.joy.y = 0; stick.style.setProperty('--kx', '0px'); stick.style.setProperty('--ky', '0px'); }
+stick.addEventListener('pointerdown', e => { stickId = e.pointerId; try { stick.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ } stickMove(e); });
+stick.addEventListener('pointermove', e => { if (stickId === e.pointerId) stickMove(e); });
+stick.addEventListener('pointerup', stickEnd); stick.addEventListener('pointercancel', stickEnd);
+// phone motion sensor: turning the phone turns the view. Changes of the sensor angles are added to yaw and pitch, so
+// dragging and the sensor work together; the first reading only sets the baseline.
+let gyroLast = null, gyroSeen = false;
+function onGyro(e) {
+  if (e.alpha == null || e.beta == null) return;
+  gyroSeen = true;
+  if (gyroLast) {
+    let da = e.alpha - gyroLast.a;
+    if (da > 180) da -= 360; else if (da < -180) da += 360;
+    walk.yaw += da * Math.PI / 180;
+    walk.pitch = Math.max(-1.2, Math.min(1.2, walk.pitch + (e.beta - gyroLast.b) * Math.PI / 180));
+  }
+  gyroLast = { a: e.alpha, b: e.beta };
+}
+function stopGyro() {
+  if (!walk.gyro) return;
+  walk.gyro = false; gyroLast = null;
+  removeEventListener('deviceorientation', onGyro);
+  gyroBtn.setAttribute('aria-pressed', 'false');
+}
+gyroBtn.addEventListener('click', async () => {
+  if (walk.gyro) { stopGyro(); return; }
+  walkNote.textContent = '';
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function' && await DeviceOrientationEvent.requestPermission() !== 'granted') { walkNote.textContent = tr('gyroDenied'); return; }
+  } catch { walkNote.textContent = tr('gyroDenied'); return; }
+  walk.gyro = true; gyroLast = null; gyroSeen = false;
+  addEventListener('deviceorientation', onGyro);
+  gyroBtn.setAttribute('aria-pressed', 'true');
+  setTimeout(() => { if (walk.gyro && !gyroSeen) { stopGyro(); walkNote.textContent = tr('gyroNone'); } }, 1500);
+});
 
 /* ---------- ride up the tower ----------
    The camera climbs along the outside of the tower, turning once around it, with soft stops at the three levels and
@@ -2294,11 +2442,12 @@ function setBuild(on) {
 }
 buildBtn.addEventListener('click', () => setBuild(!buildMode));
 buildScrub.addEventListener('input', () => { intro.on = false; t = START + Number(buildScrub.value) * DAY; });
-canvas.addEventListener('pointerdown', e => { if (buildMode || ride.on) { buildDrag = e.clientY; canvas.setPointerCapture(e.pointerId); } });
+canvas.addEventListener('pointerdown', e => { if (buildMode || ride.on || walk.on) { buildDrag = { x: e.clientX, y: e.clientY }; try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ } } });
 canvas.addEventListener('pointermove', e => {
   if (buildDrag === null) return;
-  const dy = e.clientY - buildDrag;
-  buildDrag = e.clientY;
+  const dx = e.clientX - buildDrag.x, dy = e.clientY - buildDrag.y;
+  buildDrag = { x: e.clientX, y: e.clientY };
+  if (walk.on) { walk.yaw += dx * 0.0045; walk.pitch = Math.max(-1.2, Math.min(1.2, walk.pitch + dy * 0.0045)); return; }
   if (ride.on) { ride.auto = false; ride.u = clamp01(ride.u - dy / Math.max(240, canvas.clientHeight * 0.9)); } else scrubDays(-dy * TOTAL_DAYS / Math.max(240, canvas.clientHeight * 0.8));
 });
 for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, () => { buildDrag = null; });
