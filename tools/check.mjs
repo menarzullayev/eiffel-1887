@@ -9,6 +9,8 @@ const SLACK = 2; // px of rounding we tolerate
 const inside = (r, b) => r.left >= b.left - SLACK && r.top >= b.top - SLACK && r.right <= b.right + SLACK && r.bottom <= b.bottom + SLACK;
 const overlap = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
 const pointIn = (p, b) => p.x >= b.left - SLACK && p.x <= b.right + SLACK && p.y >= b.top - SLACK && p.y <= b.bottom + SLACK;
+// Uzbek words and letters that must not appear on the English page
+const hasUzbek = txt => /o‘|g‘|\b(bilan|uchun|yil|qavat|minora|bosqich|ko‘rish)\b/i.test(txt);
 const SIZES = [
   { name: 'desktop 1440x900', viewport: { width: 1440, height: 900 } },
   { name: 'desktop 1280x720', viewport: { width: 1280, height: 720 } },
@@ -34,6 +36,8 @@ async function open(size, hash = '', motion = 'reduce') {
 }
 const rect = (page, sel) => page.evaluate(s => { const el = document.querySelector(s); if (!el || el.closest('[hidden]')) return null; const r = el.getBoundingClientRect(); return r.width ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : null; }, sel);
 const state = page => page.evaluate(() => window.__eiffel.state());
+// true if the playthrough reaches chapter `id` within 8 s (a real check: a timeout is a failure, not an exception)
+const reached = (page, id) => page.waitForFunction(c => window.__eiffel.state().chapter === c, id, { timeout: 8000 }).then(() => true, () => false);
 
 // Where the model may appear: the canvas, minus the card at the bottom on phones / the label on the left on desktops.
 async function freeArea(page, card) {
@@ -52,6 +56,8 @@ async function settle(page, ms = 1200) { await page.waitForFunction(() => !windo
 
 if (process.argv.includes('--self-test')) {
   const box = { left: 0, top: 0, right: 100, bottom: 100 };
+  expect(hasUzbek('Ko‘rgazmani boshlash') && hasUzbek('Birinchi qavat'), 'hasUzbek() must see Uzbek text');
+  expect(!hasUzbek('Watch it rise: the first level, 1887') && !hasUzbek('Eiffel’s company'), 'hasUzbek() must accept English text');
   expect(!inside({ left: 10, top: -20, right: 50, bottom: 50 }, box), 'inside() must reject a frame cut at the top');
   expect(!inside({ left: 10, top: 10, right: 130, bottom: 50 }, box), 'inside() must reject a frame past the right edge');
   expect(inside({ left: 10, top: 10, right: 90, bottom: 90 }, box), 'inside() must accept a frame within');
@@ -73,10 +79,12 @@ if (process.argv.includes('--self-test')) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${tag}: no horizontal scroll`);
     for (const b of ['#explore', '#to-research']) expect(inside(await rect(page, b) || { left: -1, top: -1, right: 1e5, bottom: 1e5 }, screen), `${tag}: intro button ${b} fully on screen`);
     expect(await towerTopVisible(page, '#intro'), `${tag}: intro shows the top of the tower`);
+    expect(!hasUzbek(await page.textContent('#intro')), `${tag}: intro is in English by default`);
+    expect(await page.evaluate(() => !!document.getElementById('lang-btn') && !!document.getElementById('theme-btn')), `${tag}: language and theme buttons exist`);
 
     await page.focus('#explore');
     await page.keyboard.press('Enter');
-    expect(await page.evaluate(() => document.activeElement && document.activeElement.id) === 'c-next', `${tag}: focus moves to "Keyingisi" when the tour starts`);
+    expect(await page.evaluate(() => document.activeElement && document.activeElement.id) === 'c-next', `${tag}: focus moves to "Next" when the tour starts`);
     const seen = new Set();
     for (let guard = 0; guard < 400 && seen.size < 10; guard++) {
       const st = await state(page);
@@ -92,10 +100,11 @@ if (process.argv.includes('--self-test')) {
       const plate = await page.evaluate(() => document.getElementById('mplate').classList.contains('on'));
       if (plate) { const m = await rect(page, '#mplate'); expect(m && overlap(m, cap) === 0 && inside(m, screen), `${tag} ${ch}: print clear of the label and on screen`); }
       expect(await towerTopVisible(page, '#caption'), `${tag} ${ch}: top of the tower visible`);
+      expect(!hasUzbek(await page.textContent('#caption')), `${tag} ${ch}: wall label is English`);
     }
     expect(seen.size === 10, `${tag}: all 10 chapters reached (${seen.size})`);
     await page.waitForFunction(() => window.__eiffel.state().finished, null, { timeout: 30000 });
-    expect(await page.evaluate(() => document.activeElement && document.activeElement.id) === 'replay', `${tag}: focus moves to "Qayta ko‘rish" at the end`);
+    expect(await page.evaluate(() => document.activeElement && document.activeElement.id) === 'replay', `${tag}: focus moves to "Replay" at the end`);
     await settle(page, 1500);
     expect(await towerTopVisible(page, '#ending'), `${tag}: ending shows the top of the tower`);
     expect(page.errors.length === 0, `${tag}: no page errors (${page.errors.join(' | ')})`);
@@ -126,6 +135,42 @@ if (process.argv.includes('--self-test')) {
   expect(rs.mode === 'research' && rs.phase === '' && tourAttr === undefined, `switching to research clears the playthrough state (phase "${rs.phase}", data-tour ${tourAttr})`);
   expect(page.errors.length === 0, `behaviour: no page errors (${page.errors.join(' | ')})`);
   await page.context().close();
+
+  // opening time-lapse, language, theme, chapter dots, back, share (desktop, normal motion)
+  {
+    const p = await open(SIZES[0], '', 'no-preference');
+    await p.evaluate(() => window.__eiffel.replayIntro());
+    const growing = (await state(p)).height;
+    expect(growing < 300, `time-lapse: the tower is still growing right after the intro starts (${growing} m)`);
+    await p.waitForFunction(() => window.__eiffel.state().date === '1889-05-26', null, { timeout: 20000 });
+    expect(Math.round((await state(p)).height) === 312, 'time-lapse ends on the finished tower');
+    expect((await state(p)).lang === 'en' && !hasUzbek(await p.textContent('#intro')), 'English is the default language');
+    await p.click('#lang-btn');
+    expect((await state(p)).lang === 'uz' && hasUzbek(await p.textContent('#intro')) && (await p.evaluate(() => document.documentElement.lang)) === 'uz', 'language button switches the page to Uzbek');
+    await p.click('#lang-btn');
+    expect((await state(p)).lang === 'en', 'language button switches back to English');
+    const bg0 = await p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    await p.click('#theme-btn');
+    expect(bg0 !== await p.evaluate(() => getComputedStyle(document.body).backgroundColor), 'theme button changes the page colours');
+    await p.click('#explore');
+    expect(await reached(p, 'design'), 'the tour starts on the first chapter');
+    expect(await p.locator('.dot').count() === 10 && await p.locator('.dot[aria-current="step"]').count() === 1, 'ten chapter dots, one of them current');
+    await p.click('#c-next');
+    expect(await reached(p, 'down'), 'Next goes to the second chapter');
+    await p.click('#c-prev');
+    expect(await reached(p, 'design'), 'Back returns to the previous chapter');
+    await p.locator('.dot').nth(4).click();
+    expect(await reached(p, 'f1'), 'a chapter dot jumps to its chapter');
+    await p.keyboard.press('ArrowRight');
+    expect(await reached(p, 'f2'), 'the right arrow key goes to the next chapter');
+    await p.click('#c-exit');
+    expect(await p.locator('#share').isVisible(), 'the end card has a Share button');
+    await p.click('#share');
+    const shared = await p.waitForFunction(() => document.getElementById('share-note').textContent.length > 0, null, { timeout: 5000 }).then(() => true, () => false);
+    expect(shared, 'Share reports what it did (copied link, or the address to copy)');
+    expect(p.errors.length === 0, `time-lapse and controls: no page errors (${p.errors.join(' | ')})`);
+    await p.context().close();
+  }
 }
 
 await browser.close();
