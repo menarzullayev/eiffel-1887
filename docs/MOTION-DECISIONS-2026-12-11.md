@@ -32,3 +32,13 @@ Owner decisions from the interactive discussion. Nothing is built yet. Each item
 - Found on the way: the pan limit moved the camera 760 m away during the top view (fixed: no clamping while riding), and the
   build bar and level chips stayed visible during the ride (fixed: the ride is not a free view).
 - Checks: 302 passed. Still to do: D (walk) and E (gyroscope).
+
+## Release 3 notes (built 2026-12-11)
+- D (walk): the "Walk" button puts the camera on the ground (eye 1.7 m) south of the tower. W A S D or arrows move (6 m/s, Shift 12),
+  dragging looks around, Esc leaves. The four leg footprints are solid (plus 2 m); the area is limited to the Champ-de-Mars.
+  On touch screens a thumb stick moves and dragging the screen looks.
+- E (gyroscope): on touch screens a "Look with phone" button feeds the phone's rotation into yaw and pitch (changes of the sensor angles
+  are added, so dragging and the sensor work together; the first reading is the baseline). iOS asks for permission first. If no readings
+  arrive within 1.5 s the button turns itself off and says so. Portrait phones held upright are the case this was built for.
+- Not tested on a real phone or a real sensor: the checks send synthetic `deviceorientation` events.
+- Checks: 328 passed. Test helper lesson: after `tap()` the click can land later, so wait for the state you expect.

@@ -188,6 +188,66 @@ if (process.argv.includes('--self-test')) {
     expect(p.errors.length === 0, `motion: no page errors (${p.errors.join(' | ')})`);
     await p.context().close();
   }
+  // walk on the ground: keyboard, drag-look, solid legs, limits, Esc (desktop)
+  {
+    const p = await open(SIZES[0], '', 'reduce');
+    await settle(p, 1200);
+    expect(await p.locator('#walk-btn').isVisible(), 'the Walk button is visible in the exhibit free view');
+    await p.click('#walk-btn');
+    const st0 = await state(p);
+    expect(st0.walk === true && st0.pos[0] === 0 && st0.pos[1] === -200 && !(await p.locator('#intro').isVisible()) && await p.locator('#walkbar').isVisible(), 'Walk starts on the ground south of the tower and hides the intro card');
+    await p.keyboard.down('w'); await p.waitForTimeout(900); await p.keyboard.up('w');
+    const moved = (await state(p)).pos[1] + 200;
+    expect(moved > 3 && moved < 9, `holding W walks forward at about 6 m/s (${moved.toFixed(1)} m in 0.9 s)`);
+    await p.mouse.move(600, 400); await p.mouse.down(); await p.mouse.move(800, 400, { steps: 8 }); await p.mouse.up();
+    expect(Math.abs((await state(p)).yaw) > 0.3, 'dragging turns the view');
+    await p.evaluate(() => window.__eiffel.walkTo(46, 46)); await p.waitForTimeout(250);
+    const [cx, cz] = (await state(p)).pos;
+    expect(!(cx > 32.5 && cx < 60 && cz > 32.5 && cz < 60), `the tower legs are solid (pushed out to ${cx}, ${cz})`);
+    await p.evaluate(() => window.__eiffel.walkTo(5000, 5000)); await p.waitForTimeout(250);
+    const [bx, bz] = (await state(p)).pos;
+    expect(bx <= 300 && bz <= 320, `the walk area is limited (${bx}, ${bz})`);
+    await p.keyboard.press('Escape');
+    expect((await state(p)).walk === false && await p.locator('#intro').isVisible() && !(await p.locator('#walkbar').isVisible()), 'Esc leaves Walk and brings the intro card back');
+    expect(p.errors.length === 0, `walk: no page errors (${p.errors.join(' | ')})`);
+    await p.context().close();
+  }
+  // walk on a phone: thumb stick, layout, and the phone motion sensor (synthetic sensor events)
+  for (const size of SIZES.filter(s => s.isMobile)) {
+    const tag = size.name;
+    const m = await open(size, '', 'reduce');
+    await settle(m, 1200);
+    const screen = { left: 0, top: 0, right: size.viewport.width, bottom: size.viewport.height };
+    await m.tap('#walk-btn');
+    expect(await m.locator('#stick').isVisible() && await m.locator('#gyro-btn').isVisible(), `${tag}: the thumb stick and the phone-look button show on a touch screen`);
+    const bar = await rect(m, '#walkbar'), stk = await rect(m, '#stick');
+    expect(bar && stk && inside(bar, screen) && inside(stk, screen) && overlap(bar, stk) === 0, `${tag}: walk bar and thumb stick are on screen and do not overlap`);
+    await m.evaluate(() => {
+      const s = document.getElementById('stick'), r = s.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const ev = (type, dy) => new PointerEvent(type, { pointerId: 7, clientX: x, clientY: y + dy, bubbles: true });
+      s.dispatchEvent(ev('pointerdown', -45));
+      window.__stickUp = () => s.dispatchEvent(ev('pointerup', -45));
+    });
+    await m.waitForTimeout(800);
+    const fwd = (await state(m)).pos[1] + 200;
+    await m.evaluate(() => window.__stickUp());
+    expect(fwd > 2, `${tag}: the thumb stick walks forward (${fwd.toFixed(1)} m)`);
+    await m.tap('#gyro-btn');
+    expect(await m.waitForFunction(() => window.__eiffel.state().gyro === true, null, { timeout: 3000 }).then(() => true, () => false), `${tag}: the phone-look button turns the sensor on`);
+    await m.evaluate(() => { const f = (a, b) => window.dispatchEvent(Object.assign(new Event('deviceorientation'), { alpha: a, beta: b, gamma: 0 })); f(100, 90); f(130, 90); f(130, 120); });
+    const g = await state(m), want = 30 * Math.PI / 180;
+    expect(Math.abs(g.yaw - want) < 0.05 && Math.abs(g.pitch - want) < 0.05, `${tag}: turning the phone turns the view (yaw ${g.yaw}, pitch ${g.pitch}; want ${want.toFixed(3)} each)`);
+    // a tap's click can land a moment after tap() returns, so every step waits for the state it expects
+    const gyroIs = (mm, v) => mm.waitForFunction(x => window.__eiffel.state().gyro === x, v, { timeout: 4000 }).then(() => true, () => false);
+    await m.tap('#gyro-btn');
+    expect(await gyroIs(m, false), `${tag}: the phone-look button turns the sensor off`);
+    await m.tap('#gyro-btn');
+    expect(await gyroIs(m, true), `${tag}: the phone-look button turns the sensor on again`);
+    const gone = await gyroIs(m, false);
+    expect(gone && (await m.textContent('#walk-note')).length > 0, `${tag}: with no sensor readings the button turns itself off and says so`);
+    expect(m.errors.length === 0, `${tag}: walk on a phone: no page errors (${m.errors.join(' | ')})`);
+    await m.context().close();
+  }
   // ride up the tower (desktop). Reduced motion starts paused, so the slider is checked first; then the auto ride
   {
     const p = await open(SIZES[0], '', 'reduce');
