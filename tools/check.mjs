@@ -188,6 +188,48 @@ if (process.argv.includes('--self-test')) {
     expect(p.errors.length === 0, `motion: no page errors (${p.errors.join(' | ')})`);
     await p.context().close();
   }
+  // ride up the tower (desktop). Reduced motion starts paused, so the slider is checked first; then the auto ride
+  {
+    const p = await open(SIZES[0], '', 'reduce');
+    await settle(p, 1200);
+    expect(await p.locator('#ride-btn').isVisible(), 'the Ride up button is visible in the exhibit free view');
+    await p.click('#ride-btn');
+    expect((await state(p)).ride === true && await p.locator('#ridebar').isVisible() && !(await p.locator('#intro').isVisible()), 'Ride up opens the ride bar and hides the intro card');
+    expect((await state(p)).rideU === 0, 'a reduced-motion ride starts paused at the bottom');
+    expect(!(await p.locator('#buildbar').isVisible()) && await p.locator('.app.museum.free').count() === 0, 'the build bar and level chips are hidden during the ride');
+    await p.focus('#ride-scrub');
+    await p.evaluate(() => { const e = document.getElementById('ride-scrub'); e.value = 800; e.dispatchEvent(new Event('input', { bubbles: true })); });
+    await p.waitForTimeout(400);
+    const l3 = await p.evaluate(() => ({ s: window.__eiffel.state(), pt: window.__eiffel.project(0, 306, 0), vh: innerHeight, vw: innerWidth }));
+    expect(l3.s.target[1] > 280, `at the 3rd level the camera looks at the tower (target y = ${l3.s.target[1]})`);
+    expect(l3.pt.x > 0 && l3.pt.x < l3.vw && l3.pt.y > 0 && l3.pt.y < l3.vh, 'the summit is in view from the 3rd level');
+    await p.keyboard.press('End');
+    await p.waitForTimeout(400);
+    const topv = await state(p);
+    expect(topv.rideU === 1 && topv.target[1] < 280, `at the top the view turns out to the city (u = ${topv.rideU}, target y = ${topv.target[1]})`);
+    await p.keyboard.press('Home');
+    await p.waitForTimeout(300);
+    expect((await state(p)).target[1] < 30, 'the slider Home brings the ride back to the ground');
+    await p.keyboard.press('Escape');
+    expect((await state(p)).ride === false && !(await p.locator('#ridebar').isVisible()) && await p.locator('#intro').isVisible(), 'Esc ends the ride and brings the intro card back');
+    await p.click('#ride-btn');
+    await p.click('#ride-exit');
+    expect((await state(p)).ride === false, 'the Exit button ends the ride');
+    expect(p.errors.length === 0, `ride (slider): no page errors (${p.errors.join(' | ')})`);
+    await p.context().close();
+    const q = await open(SIZES[0], '', 'no-preference');
+    await q.waitForFunction(() => window.__eiffel.state().date === '1889-05-26', null, { timeout: 20000 });
+    await q.click('#ride-btn');
+    await q.waitForTimeout(3500);
+    const climbed = (await state(q)).rideU;
+    expect(climbed > 0.05, `the ride climbs by itself when motion is on (u = ${climbed})`);
+    await q.click('#ride-pause');
+    const u1 = (await state(q)).rideU;
+    await q.waitForTimeout(800);
+    expect(Math.abs((await state(q)).rideU - u1) < 0.001, 'Pause stops the ride');
+    expect(q.errors.length === 0, `ride (auto): no page errors (${q.errors.join(' | ')})`);
+    await q.context().close();
+  }
   // build slider and Build mode (desktop, reduced motion)
   {
     const p = await open(SIZES[0], '', 'reduce');

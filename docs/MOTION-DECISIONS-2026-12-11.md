@@ -24,3 +24,11 @@ Owner decisions from the interactive discussion. Nothing is built yet. Each item
   button saves its choice; reduced-motion systems and lite mode switch it off. Parallax is off in the tour (prints stay registered).
 - Checks: 288 passed (was 215). `perf.mjs --low`: 41.5 fps in the tour (was 44), 14.4 fps while the intro runs (was 17.3).
 - Still to do: C (ride up the tower), D (walk), E (gyroscope).
+
+## Release 2 notes (built 2026-12-11)
+- MOT7-ride-auto-plus-manual (ride up: automatic trip plus manual control): the "Ride up" button starts a 28 s climb along the
+  outside of the tower with soft stops at the three levels, one turn around it, and a look out over the city at the top.
+  Pause/Play, a height slider (metres), vertical drag, Up/Down keys and Esc work; with motion off or reduced-motion it starts paused.
+- Found on the way: the pan limit moved the camera 760 m away during the top view (fixed: no clamping while riding), and the
+  build bar and level chips stayed visible during the ride (fixed: the ride is not a free view).
+- Checks: 302 passed. Still to do: D (walk) and E (gyroscope).
