@@ -247,6 +247,13 @@ h1 { margin: 0; font: 700 26px/1.15 var(--font-display); text-wrap: balance; }
 html[data-lite] .label, html[data-lite] .rail, html[data-lite] .dossier, html[data-lite] .plate, html[data-lite] .tbtn { backdrop-filter: none; }
 /* the full-screen exhibit layer must not swallow drags meant for the 3D view (.museum > * would make it clickable) */
 #museum { pointer-events: none; }
+.buildbar { position: absolute; top: 14px; left: max(16px, env(safe-area-inset-left, 0px)); z-index: 12; display: none; align-items: center; gap: 10px; padding: 0 12px 0 0; border: 1px solid var(--rule); border-radius: 2px; background: var(--surface); backdrop-filter: blur(6px); max-width: calc(100% - 200px); }
+.app.museum.free .buildbar { display: flex; }
+.buildbar .tbtn { border: 0; border-right: 1px solid var(--rule); border-radius: 2px 0 0 2px; backdrop-filter: none; }
+.buildbar .tbtn[aria-pressed="true"] { background: var(--iron); color: var(--bg); }
+.bscrub { width: min(260px, 26vw); min-width: 70px; margin: 0; accent-color: var(--iron); }
+.bdate { font: 500 12px/1 var(--font-mono); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.stage canvas.building { cursor: ns-resize; }
 /* level chips in the exhibit's free view: buttons that fly the camera to a level */
 .app.museum.free .tags { display: block; }
 .app.museum.free .tag { pointer-events: auto; cursor: pointer; opacity: .92; }
@@ -257,6 +264,9 @@ html[data-lite] .label, html[data-lite] .rail, html[data-lite] .dossier, html[da
   .app.research.compare .plate { top: 62px; }
 }
 @media (max-width: 760px) {
+  .buildbar { top: 56px; right: max(16px, env(safe-area-inset-right, 0px)); max-width: none; }
+  .bscrub { flex: 1; width: auto; }
+  .bdate { display: none; }
   .intro h2 { font-size: 24px; }
   #explore { height: 42px; padding: 0 16px; }
   .app.research .masthead { padding-right: max(160px, env(safe-area-inset-right, 0px)); }
@@ -282,6 +292,13 @@ html[data-lite] .label, html[data-lite] .rail, html[data-lite] .dossier, html[da
       <svg class="i-moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.6A5.8 5.8 0 0 1 6.4 2.5a5.8 5.8 0 1 0 7.1 7.1z"/></svg>
       <svg class="i-sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1"/></svg>
     </button>
+  </div>
+  <div class="buildbar" id="buildbar">
+    <button class="tbtn" id="build-btn" type="button" aria-pressed="false" data-t-aria="buildAria" data-t-title="buildTitle">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M4.5 5.5 8 2l3.5 3.5M4.5 10.5 8 14l3.5-3.5"/></svg><span data-t="build">Build</span>
+    </button>
+    <input class="bscrub" id="build-scrub" type="range" min="0" max="851" step="1" value="851" data-t-aria="buildDateAria">
+    <time class="bdate" id="build-date">26 May 1889</time>
   </div>
   <section class="stage" id="stage" data-t-aria="stageAria">
     <canvas id="scene"></canvas>
@@ -468,6 +485,7 @@ const UI = {
     drawing: 'Drawing', photograph: 'Photograph',
     level1: '1st level', level2: '2nd level', level3: '3rd level', summit: 'Summit',
     flyTo: 'Fly the camera to the {level}',
+    build: 'Build', buildAria: 'Build mode: drag the model up or down to change the date', buildTitle: 'Drag the model up or down to build or unbuild it', buildDateAria: 'Date shown on the model',
   },
   uz: {
     title: 'Eyfel minorasi qurilishi, 1887–1889',
@@ -510,6 +528,7 @@ const UI = {
     drawing: 'Chizma', photograph: 'Surat',
     level1: '1-qavat', level2: '2-qavat', level3: '3-qavat', summit: 'Cho‘qqi',
     flyTo: 'Kamerani {level} ga uchirish',
+    build: 'Qurish', buildAria: 'Qurish rejimi: sanani o‘zgartirish uchun modelni tepaga yoki pastga sudrang', buildTitle: 'Modelni tepaga yoki pastga sudrab quring yoki yeching', buildDateAria: 'Modeldagi sana',
   },
 };
 const MONTHS = {
@@ -1586,6 +1605,7 @@ function setMuseumControls(free) {
 }
 function startTour() {
   if (mode !== 'museum') setMode('museum');
+  setBuild(false);
   tour.active = true; tour.paused = false; tour.done = false; tour.ch = -1;
   $('c-pause').textContent = tr('pause'); $('c-pause').setAttribute('aria-pressed', 'false');
   document.documentElement.dataset.tour = 'playing';
@@ -1689,6 +1709,7 @@ function setMode(m) {
   scene.fog.far = m === 'museum' ? 1900 : 2600;
   overlayState.photo = null; overlayState.opacity = 0;
   museumEls.mplate.classList.remove('on');
+  setBuild(false);
   if (m === 'research') {
     tour.active = false; tour.paused = false; tour.phase = '';
     delete document.documentElement.dataset.tour;
@@ -1712,8 +1733,11 @@ $('to-museum').addEventListener('click', () => setMode('museum'));
 document.addEventListener('keydown', e => {
   if (!lightbox.hidden) { if (e.key === 'Escape') closeLightbox(); return; }
   if (mode === 'museum') {
-    if (!tour.active) return;
     const tag = (e.target.tagName || '').toLowerCase();
+    if (!tour.active) {
+      if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && tag !== 'input') { e.preventDefault(); stepMilestone(e.key === 'ArrowRight' ? 1 : -1); }
+      return;
+    }
     if (e.key === 'Escape') { e.preventDefault(); exitTour(); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); $('c-next').click(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); $('c-prev').click(); }
@@ -1862,6 +1886,7 @@ function frame(now) {
   stepCam(now);
   controls.update();
   clampPan();
+  syncBuild();
   updateView();
   renderer.render(scene, camera);
   placeTags();
@@ -1877,7 +1902,7 @@ function frame(now) {
 window.__eiffel = {
   startTour,
   state: () => ({ mode, chapter: tour.active ? CHAPTERS[tour.ch].id : null, finished: tour.done, phase: tour.phase, paused: tour.paused,
-    lang, lite, cam: rig.cam, target: controls.target.toArray().map(Math.round), date: new Date(t).toISOString().slice(0, 10), height: t >= DONE ? POLE : heightAt(t), camMoving: !!camAnim }),
+    lang, lite, build: buildMode, cam: rig.cam, target: controls.target.toArray().map(Math.round), date: new Date(t).toISOString().slice(0, 10), height: t >= DONE ? POLE : heightAt(t), camMoving: !!camAnim }),
   // a world point → page pixels through the live camera (view offsets included)
   project: (x, y, z) => { v3.set(x, y, z).project(camera); const r = canvas.getBoundingClientRect(); return { x: r.left + (v3.x + 1) / 2 * r.width, y: r.top + (1 - v3.y) / 2 * r.height }; },
   info: () => ({ ...renderer.info.render, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, pixelRatio: renderer.getPixelRatio() }),
@@ -1885,6 +1910,7 @@ window.__eiffel = {
   view: name => { camAnim = null; jumpTo(name); },
   setDate: iso => { t = D(iso); },
   setLang: applyLang,
+  scrubDays: d => scrubDays(d),
   replayIntro: () => showIntro(),
 };
 
@@ -2033,7 +2059,7 @@ function applyLang(next) {
   setPlaying(playing);
   $('c-pause').textContent = tr(tour.paused ? 'resume' : 'pause');
   if (tour.active && tour.ch >= 0) renderCaption(CHAPTERS[tour.ch], tour.ch);
-  shown = -1; shownPhoto = -1; lastDay = -1;
+  shown = -1; shownPhoto = -1; lastDay = -1; lastBuildDay = -1;
   syncThemeBtn();
   $('share-note').textContent = '';
 }
@@ -2102,6 +2128,41 @@ function flyToLevel(lv) {
   flyTo(lv.cam, 1400);
 }
 controls.addEventListener('start', () => { if (freeView()) controls.autoRotate = false; });
+
+/* ---------- build the tower by hand (exhibit free view) ----------
+   A slim slider sets the date; the Build button makes vertical drags on the model change the date instead of the camera. */
+const buildBtn = $('build-btn'), buildScrub = $('build-scrub'), buildDate = $('build-date');
+buildScrub.max = String(TOTAL_DAYS);
+let buildMode = false, buildDrag = null, lastBuildDay = -1;
+function scrubDays(d) { intro.on = false; t = Math.max(START, Math.min(END, t + d * DAY)); }
+function stepMilestone(dir) {
+  intro.on = false;
+  const i = milestoneIndex(t);
+  t = MILESTONES[dir > 0 ? Math.min(MILESTONES.length - 1, i + 1) : (MILESTONES[i].t < t ? i : Math.max(0, i - 1))].t;
+}
+function setBuild(on) {
+  buildMode = on && freeView();
+  buildBtn.setAttribute('aria-pressed', String(buildMode));
+  canvas.classList.toggle('building', buildMode);
+  controls.enableRotate = !buildMode;
+  controls.enablePan = !buildMode;
+  if (buildMode) { controls.autoRotate = false; intro.on = false; }
+}
+buildBtn.addEventListener('click', () => setBuild(!buildMode));
+buildScrub.addEventListener('input', () => { intro.on = false; t = START + Number(buildScrub.value) * DAY; });
+canvas.addEventListener('pointerdown', e => { if (buildMode) { buildDrag = e.clientY; canvas.setPointerCapture(e.pointerId); } });
+canvas.addEventListener('pointermove', e => { if (buildDrag === null) return; scrubDays(-(e.clientY - buildDrag) * TOTAL_DAYS / Math.max(240, canvas.clientHeight * 0.8)); buildDrag = e.clientY; });
+for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, () => { buildDrag = null; });
+// keep the slider and the date in step with the model (the time-lapse and the tour move it too)
+function syncBuild() {
+  if (!freeView()) return;
+  const day = Math.round((t - START) / DAY);
+  if (day === lastBuildDay) return;
+  lastBuildDay = day;
+  if (document.activeElement !== buildScrub) buildScrub.value = String(day);
+  buildDate.textContent = fmtDay(Math.max(t, START));
+  buildDate.dateTime = new Date(Math.max(t, START)).toISOString().slice(0, 10);
+}
 
 /* ---------- opening time-lapse (the hook) ----------
    Behind the intro card the tower grows from the foundations to the flag in about 9 s. The keys give the foundations
