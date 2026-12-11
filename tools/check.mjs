@@ -14,6 +14,7 @@ const hasUzbek = txt => /o‘|g‘|\b(bilan|uchun|yil|qavat|minora|bosqich|ko‘
 const SIZES = [
   { name: 'desktop 1440x900', viewport: { width: 1440, height: 900 } },
   { name: 'desktop 1280x720', viewport: { width: 1280, height: 720 } },
+  { name: 'laptop 1024x768', viewport: { width: 1024, height: 768 } },
   { name: 'phone 390x844', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
   { name: 'phone 320x568', viewport: { width: 320, height: 568 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
 ];
