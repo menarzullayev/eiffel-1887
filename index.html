@@ -257,6 +257,12 @@ h1 { margin: 0; font: 700 26px/1.15 var(--font-display); text-wrap: balance; }
 @keyframes bootbar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 @media (prefers-reduced-motion: reduce) { .boot i::after { animation: none; width: 100%; opacity: .5; } .boot { transition: none; } .dot::before { transition: none; } }
 html[data-lite] .label, html[data-lite] .rail, html[data-lite] .dossier, html[data-lite] .plate, html[data-lite] .tbtn { backdrop-filter: none; }
+/* the full-screen exhibit layer must not swallow drags meant for the 3D view (.museum > * would make it clickable) */
+#museum { pointer-events: none; }
+/* level chips in the exhibit's free view: buttons that fly the camera to a level */
+.app.museum.free .tags { display: block; }
+.app.museum.free .tag { pointer-events: auto; cursor: pointer; opacity: .92; }
+.app.museum.free .tag:hover { border-color: var(--iron); opacity: 1; }
 @media (min-width: 761px) {
   .intro h2 { font-size: 32px; }
   .app.research .dossier { top: 62px; max-height: calc(100% - 178px); }
@@ -474,6 +480,7 @@ const UI = {
     flagNote: '(≈312 with the flag)', workDay: 'work day {n}', workDone: 'construction finished', workOpen: 'tower open',
     drawing: 'Drawing', photograph: 'Photograph',
     level1: '1st level', level2: '2nd level', level3: '3rd level', summit: 'Summit',
+    flyTo: 'Fly the camera to the {level}',
   },
   uz: {
     title: 'Eyfel minorasi qurilishi, 1887–1889',
@@ -515,6 +522,7 @@ const UI = {
     flagNote: '(bayroq bilan ≈312)', workDay: 'ish kuni {n}', workDone: 'qurilish tugagan', workOpen: 'minora ochiq',
     drawing: 'Chizma', photograph: 'Surat',
     level1: '1-qavat', level2: '2-qavat', level3: '3-qavat', summit: 'Cho‘qqi',
+    flyTo: 'Kamerani {level} ga uchirish',
   },
 };
 const MONTHS = {
@@ -1108,8 +1116,8 @@ function respawn(i, H, pts) {
 /* ---------- research ruler ---------- */
 const RULERS = { def: [112, -112], feau: [-112, -112] };
 const LEVELS = [
-  { y: L1, k: '1-qavat', v: '57,6 m' }, { y: L2, k: '2-qavat', v: '115 m' },
-  { y: L3, k: '3-qavat', v: '276 m' }, { y: TOP, k: 'Cho‘qqi', v: '300 m' },
+  { y: L1, k: '1-qavat', v: '57,6 m', cam: 'l1' }, { y: L2, k: '2-qavat', v: '115 m', cam: 'l2' },
+  { y: L3, k: '3-qavat', v: '276 m', cam: 'l3' }, { y: TOP, k: 'Cho‘qqi', v: '300 m', cam: 'top' },
 ];
 function buildRuler([RX, RZ]) {
   const grp = new THREE.Group();
@@ -1132,9 +1140,11 @@ function buildRuler([RX, RZ]) {
 const rulerDef = buildRuler(RULERS.def), rulerAlt = buildRuler(RULERS.feau);
 const tagsEl = document.getElementById('tags');
 for (const lv of LEVELS) {
-  const el = document.createElement('div');
+  const el = document.createElement('button');
+  el.type = 'button'; el.tabIndex = -1;
   el.className = 'tag';
   el.innerHTML = `<b>${lv.k}</b><span>${lv.v}</span>`;
+  el.addEventListener('click', () => flyToLevel(lv));
   tagsEl.appendChild(el);
   lv.el = el;
 }
@@ -1182,6 +1192,11 @@ const CAMS = {
   research: { pos: V(410, 185, 510), target: V(0, 142, 0), fov: 36 },
   // Feau: one tower of the old Trocadero palace (Musee Carnavalet record), ~680 m out, ~100 m up
   feau: { pos: V(-30, 100, -680), target: V(0, 140, 0), fov: 36 },
+  // close views of each level, from the side the first view looks from
+  l1: { pos: V(-104, 86, -202), target: V(0, 57, 0), fov: 36 },
+  l2: { pos: V(-104, 143, -202), target: V(0, 115, 0), fov: 36 },
+  l3: { pos: V(-90, 300, -176), target: V(0, 276, 0), fov: 36 },
+  top: { pos: V(-76, 320, -150), target: V(0, 300, 0), fov: 36 },
   // Durandelle 23.11.1888: PnP on 8 floor corners, level camera 1.6 m above the Champ-de-Mars, 1.45 px rms
   durandelle: { pos: V(8.3, 1.6, 228), target: V(8.3, 1.6, 0), fov: 54, level: true, aim: 128 },
 };
@@ -1575,8 +1590,8 @@ function showIntro() {
 }
 function setMuseumControls(free) {
   controls.enabled = free && !camAnim;
-  controls.enablePan = mode === 'research';
-  controls.minDistance = mode === 'research' ? 50 : 220;
+  controls.enablePan = true;
+  controls.minDistance = mode === 'research' ? 50 : 90;
   controls.maxDistance = mode === 'research' ? 1200 : 950;
   controls.minPolarAngle = mode === 'research' ? 0 : Math.PI * 0.2;
   controls.maxPolarAngle = Math.PI * 0.495;
@@ -1799,14 +1814,18 @@ function applyTime(dt, time) {
 }
 
 function placeTags() {
-  if (mode !== 'research') return;
+  const free = freeView();
+  app.classList.toggle('free', free);
+  tagsEl.setAttribute('aria-hidden', String(!free));
+  if (mode !== 'research' && !free) return;
   const w = canvas.clientWidth, h = canvas.clientHeight, ox = canvas.offsetLeft, oy = canvas.offsetTop;
   const alt = compareOn && rig.cam === 'feau';
   const [RX, RZ] = alt ? RULERS.feau : RULERS.def;
-  rulerDef.visible = !alt;
-  rulerAlt.visible = alt;
+  if (mode === 'research') { rulerDef.visible = !alt; rulerAlt.visible = alt; }
   for (const lv of LEVELS) {
-    v3.set(RX, lv.y, RZ).project(camera);
+    lv.el.tabIndex = free ? 0 : -1;
+    // in the exhibit the chips sit on the tower itself; in research they hang on the ruler
+    (mode === 'museum' ? v3.set(hw(lv.y) + 3, lv.y, 0) : v3.set(RX, lv.y, RZ)).project(camera);
     const vis = v3.z < 1 && v3.x > -1.2 && v3.x < 1.2 && v3.y > -1.2 && v3.y < 1.2;
     lv.el.style.display = vis ? '' : 'none';
     if (!vis) continue;
@@ -1855,6 +1874,7 @@ function frame(now) {
   applyTime(dt, now / 1000);
   stepCam(now);
   controls.update();
+  clampPan();
   updateView();
   renderer.render(scene, camera);
   placeTags();
@@ -1870,7 +1890,7 @@ function frame(now) {
 window.__eiffel = {
   startTour,
   state: () => ({ mode, chapter: tour.active ? CHAPTERS[tour.ch].id : null, finished: tour.done, phase: tour.phase, paused: tour.paused,
-    lang, lite, date: new Date(t).toISOString().slice(0, 10), height: t >= DONE ? POLE : heightAt(t), camMoving: !!camAnim }),
+    lang, lite, cam: rig.cam, target: controls.target.toArray().map(Math.round), date: new Date(t).toISOString().slice(0, 10), height: t >= DONE ? POLE : heightAt(t), camMoving: !!camAnim }),
   // a world point → page pixels through the live camera (view offsets included)
   project: (x, y, z) => { v3.set(x, y, z).project(camera); const r = canvas.getBoundingClientRect(); return { x: r.left + (v3.x + 1) / 2 * r.width, y: r.top + (1 - v3.y) / 2 * r.height }; },
   info: () => ({ ...renderer.info.render, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, pixelRatio: renderer.getPixelRatio() }),
@@ -1994,7 +2014,7 @@ function localiseData() {
   for (const k of Object.keys(SRC)) SRC[k][0] = (en && EN.src[k]) || SRC_UZ[k];
   Object.assign(WHO, en ? EN.who : WHO_UZ);
   Object.assign(LICENCE, en ? EN.licence : LICENCE_UZ);
-  LEVELS.forEach((lv, i) => { lv.k = tr(['level1', 'level2', 'level3', 'summit'][i]); lv.el.innerHTML = `<b>${lv.k}</b><span>${en ? lv.v.replace(',', '.') : lv.v}</span>`; });
+  LEVELS.forEach((lv, i) => { lv.k = tr(['level1', 'level2', 'level3', 'summit'][i]); lv.el.innerHTML = `<b>${lv.k}</b><span>${en ? lv.v.replace(',', '.') : lv.v}</span>`; lv.el.setAttribute('aria-label', tr('flyTo', { level: lv.k })); });
 }
 function labelTicks() {
   for (const m of MILESTONES) {
@@ -2077,6 +2097,24 @@ $('share').addEventListener('click', async () => {
   } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url); note.textContent = tr('linkCopied'); } catch { note.textContent = tr('shareFail', { url }); }
 });
+
+/* ---------- free camera: pan limits and fly to a level ---------- */
+const freeView = () => mode === 'museum' && !tour.active;
+const PAN_MIN = new THREE.Vector3(-140, 0, -140), PAN_MAX = new THREE.Vector3(140, 330, 140);
+const panFix = new THREE.Vector3();
+// keep the orbit centre inside the exhibit; the camera moves with it so the view does not jump
+function clampPan() {
+  if (mode !== 'museum' || camAnim) return;
+  panFix.copy(controls.target).clamp(PAN_MIN, PAN_MAX).sub(controls.target);
+  if (panFix.lengthSq() > 0) { controls.target.add(panFix); camera.position.add(panFix); }
+}
+function flyToLevel(lv) {
+  if (!freeView()) return;
+  intro.on = false;
+  if (t < DONE) t = END;
+  flyTo(lv.cam, 1400);
+}
+controls.addEventListener('start', () => { if (freeView()) controls.autoRotate = false; });
 
 /* ---------- opening time-lapse (the hook) ----------
    Behind the intro card the tower grows from the foundations to the flag in about 9 s. The keys give the foundations
